@@ -17,6 +17,19 @@ const LIBELLES: Record<string, string> = {
   reclamations: 'Réclamations ouvertes',
 };
 
+const GROUPES = [
+  { titre: 'Vérifications', cles: ['kyc', 'pieces', 'documentsTontine', 'haussesPlafond'] },
+  { titre: 'Commerces', cles: ['commerces', 'montees', 'signales'] },
+  { titre: 'Risques et paiements', cles: ['alertes', 'paiementsMisDeCote'] },
+  { titre: 'Support', cles: ['reclamations'] },
+];
+
+export interface GroupeATraiter {
+  titre: string;
+  items: FileATraiter[];
+  total: number;
+}
+
 export interface FileATraiter {
   cle: string;
   libelle: string;
@@ -56,6 +69,24 @@ export class TableauStore {
         part: Math.round((nombre / max) * 100),
       }))
       .sort((a, b) => b.nombre - a.nombre);
+  });
+
+  /** Les files rangées par domaine ; un domaine sans file pour ce rôle disparaît. */
+  readonly groupes = computed<GroupeATraiter[]>(() => {
+    const files = this.files();
+    const rangees = new Set<string>();
+    const groupes = GROUPES.map((g) => {
+      const items = g.cles
+        .map((cle) => files.find((f) => f.cle === cle))
+        .filter((f): f is FileATraiter => !!f);
+      items.forEach((f) => rangees.add(f.cle));
+      return { titre: g.titre, items, total: items.reduce((s, f) => s + f.nombre, 0) };
+    });
+    const autres = files.filter((f) => !rangees.has(f.cle));
+    if (autres.length) {
+      groupes.push({ titre: 'Autres', items: autres, total: autres.reduce((s, f) => s + f.nombre, 0) });
+    }
+    return groupes.filter((g) => g.items.length > 0);
   });
 
   readonly totalATraiter = computed(() => this.files().reduce((somme, f) => somme + f.nombre, 0));

@@ -38,6 +38,11 @@ describe('TableauStore', () => {
     ]);
     expect(store.files()[0].libelle).toBe('Alertes ouvertes');
     expect(store.totalATraiter()).toBe(6);
+    expect(store.groupes().map((g) => [g.titre, g.total])).toEqual([
+      ['Vérifications', 2],
+      ['Risques et paiements', 4],
+      ['Autres', 0],
+    ]);
   });
 
   it('sans utilisateur, la part des actifs vaut 0 (pas de division par zéro)', () => {

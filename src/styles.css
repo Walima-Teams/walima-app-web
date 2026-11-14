@@ -1,10 +1,55 @@
-body { margin: 0; font-family: system-ui, sans-serif; color: #1a1a1a; background: #f6f6f4; }
-.carte { max-width: 22rem; margin: 4rem auto; padding: 1.5rem; background: #fff; border-radius: .5rem; }
+/* Charte Walima (docs/marque/charte.html) : bleu nuit #16306B, bleu #1B44BC,
+   orange #F0A030 réservé à l'arc du logo. */
+:root {
+  --nuit: #16306b;
+  --bleu: #1b44bc;
+  --bleu-clair: #e8edfb;
+  --fond: #f4f6fb;
+  --surface: #ffffff;
+  --texte: #16306b;
+  --texte-doux: #33416a;
+  --discret: #6b7a9e;
+  --bordure: #dde3ef;
+  --ok: #166534;
+  --ok-fond: #dcfce7;
+  --attention: #8a5a00;
+  --attention-fond: #fdf1da;
+  --danger: #b42318;
+  --danger-fond: #fde8e6;
+  --ombre: 0 1px 2px rgba(22, 48, 107, 0.06), 0 1px 3px rgba(22, 48, 107, 0.04);
+  --rayon: 0.75rem;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: var(--texte-doux); background: var(--fond); line-height: 1.5; }
+h1, h2, h3 { color: var(--texte); }
+:focus-visible { outline: 2px solid var(--bleu); outline-offset: 2px; }
+
+/* Pages de connexion */
+.carte { max-width: 22rem; margin: 4rem auto; padding: 1.5rem; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre); }
 .carte form, .carte label { display: grid; gap: .75rem; }
-input { padding: .6rem; font-size: 1rem; }
+input { padding: .6rem; font-size: 1rem; border: 1px solid var(--bordure); border-radius: .5rem; color: var(--texte); background: var(--surface); }
+input:focus { border-color: var(--bleu); }
 button { padding: .6rem 1rem; font-size: 1rem; cursor: pointer; }
-.erreur { color: #b00020; }
+.erreur { color: var(--danger); }
 .cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.barre { display: flex; align-items: center; gap: 1rem; padding: .75rem 1rem; background: #fff; border-bottom: 1px solid #ddd; }
-.barre .espace { flex: 1; }
-.contenu { padding: 1rem; }
+
+/* Pages admin : composants partagés */
+.panneau { background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre); padding: 1.25rem 1.5rem; }
+.panneau > h2 { margin: 0 0 1rem; font-size: 1rem; font-weight: 600; }
+.btn { padding: .5rem 1rem; font-size: .9rem; font-weight: 600; border-radius: .5rem; border: 1px solid var(--bordure); background: var(--surface); color: var(--texte); cursor: pointer; }
+.btn:hover:not(:disabled) { background: var(--bleu-clair); }
+.btn:disabled { opacity: .55; cursor: default; }
+.btn-primaire { background: var(--bleu); border-color: var(--bleu); color: #fff; }
+.btn-primaire:hover:not(:disabled) { background: var(--nuit); }
+.alerte-erreur { background: var(--danger-fond); color: var(--danger); padding: .75rem 1rem; border-radius: .5rem; margin: 0; }
+.tableau { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.tableau th, .tableau td { text-align: left; padding: .75rem .75rem; border-bottom: 1px solid var(--bordure); vertical-align: middle; }
+.tableau thead th { font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--discret); }
+.tableau tbody tr:hover { background: var(--fond); }
+.tableau .num { text-align: right; font-variant-numeric: tabular-nums; }
+.pastille { display: inline-block; padding: .15rem .6rem; border-radius: 1rem; font-size: .78rem; font-weight: 600; }
+.pastille.ok { background: var(--ok-fond); color: var(--ok); }
+.pastille.attention { background: var(--attention-fond); color: var(--attention); }
+.pastille.danger { background: var(--danger-fond); color: var(--danger); }
+.pastille.neutre { background: var(--bleu-clair); color: var(--bleu); }

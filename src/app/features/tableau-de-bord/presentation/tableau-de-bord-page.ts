@@ -3,117 +3,164 @@ import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/cor
 import { AdminShell } from '../../../shared/layout/admin-shell';
 import { TableauStore } from '../application/tableau.store';
 
-/** Couche présentation : cartes de chiffres, files à traiter, rapport de nuit. */
+/** Couche présentation : chiffres clés, files à traiter par domaine, rapport de nuit. */
 @Component({
   selector: 'app-tableau-de-bord-page',
   imports: [AdminShell, DatePipe, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; }
-    .carte { background: #fff; border: 1px solid #e3e6ec; border-radius: 0.75rem; padding: 1.1rem 1.25rem; }
-    .carte h2 { margin: 0 0 0.5rem; font-size: 0.85rem; font-weight: 600; color: #5b6478; text-transform: uppercase; letter-spacing: 0.03em; }
-    .chiffre { font-size: 2rem; font-weight: 700; color: #14213d; line-height: 1.1; }
-    .detail { margin-top: 0.4rem; font-size: 0.85rem; color: #5b6478; }
-    .alerte .chiffre { color: #b45309; }
-    .deux { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; align-items: start; }
-    @media (max-width: 60rem) { .deux { grid-template-columns: 1fr; } }
-    ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.9rem; }
-    li .ligne { display: flex; justify-content: space-between; margin-bottom: 0.3rem; }
-    .piste { height: 0.55rem; background: #eef0f5; border-radius: 1rem; overflow: hidden; }
-    .barre { height: 100%; background: #fca311; border-radius: 1rem; }
-    .barre.vide { background: #c9ced8; }
-    .etat { display: inline-block; padding: 0.2rem 0.65rem; border-radius: 1rem; font-weight: 600; font-size: 0.85rem; }
-    .etat.ok { background: #dcfce7; color: #166534; }
-    .etat.ecart { background: #fee2e2; color: #991b1b; }
-    .erreur { background: #fee2e2; color: #991b1b; padding: 0.75rem 1rem; border-radius: 0.5rem; }
-    .vide-msg { color: #5b6478; }
-    button.rafraichir { align-self: flex-start; padding: 0.5rem 0.9rem; border: 1px solid #c9ced8; background: #fff; border-radius: 0.5rem; cursor: pointer; }
+    .entete { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .entete p { margin: 0; color: var(--discret); font-size: 0.9rem; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr)); gap: 1rem; }
+    .kpi { display: flex; flex-direction: column; gap: 0.35rem; }
+    .kpi h2 { margin: 0; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--discret); }
+    .kpi .valeur { font-size: 1.9rem; font-weight: 700; color: var(--texte); line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .kpi .note { font-size: 0.82rem; color: var(--discret); }
+    .kpi.attention { border-left: 4px solid var(--attention); }
+    .kpi.attention .valeur { color: var(--attention); }
+    .corps { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+    @media (max-width: 64rem) { .corps { grid-template-columns: 1fr; } }
+    .groupes { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; }
+    .groupe h3 { margin: 0 0 0.75rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.95rem; }
+    ul { list-style: none; margin: 0; padding: 0; }
+    li { padding: 0.65rem 0; border-top: 1px solid var(--bordure); }
+    li .ligne { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.4rem; font-size: 0.92rem; }
+    .piste { height: 0.4rem; background: var(--fond); border-radius: 1rem; overflow: hidden; }
+    .barre { height: 100%; background: var(--bleu); border-radius: 1rem; min-width: 0; }
+    .barre.zero { background: transparent; }
+    .repartition { display: flex; align-items: center; gap: 1.25rem; }
+    .anneau { width: 7rem; height: 7rem; border-radius: 50%; display: grid; place-items: center; flex: none; }
+    .anneau span { width: 4.9rem; height: 4.9rem; border-radius: 50%; background: var(--surface); display: grid; place-items: center; font-size: 1.35rem; font-weight: 700; color: var(--texte); }
+    .legende { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.88rem; }
+    .point { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; margin-right: 0.5rem; }
+    .colonne { display: flex; flex-direction: column; gap: 1.5rem; }
+    .nuit .detail { color: var(--discret); font-size: 0.88rem; margin-top: 0.6rem; }
+    .vide { color: var(--discret); margin: 0; }
   `,
   template: `
     <app-admin-shell titre="Tableau de bord">
-      @if (store.erreur(); as erreur) {
-        <p role="alert" class="erreur">{{ erreur }}</p>
-      }
+      <div class="entete">
+        <p>Vue d'ensemble de la plateforme et de ce qui attend un traitement.</p>
+        <button type="button" class="btn" [disabled]="store.charge()" (click)="rafraichir()">
+          {{ store.charge() ? 'Chargement…' : 'Actualiser' }}
+        </button>
+      </div>
 
-      <button
-        type="button"
-        class="rafraichir"
-        [disabled]="store.charge()"
-        (click)="rafraichir()"
-      >
-        {{ store.charge() ? 'Chargement…' : 'Actualiser' }}
-      </button>
+      @if (store.erreur(); as erreur) {
+        <p role="alert" class="alerte-erreur">{{ erreur }}</p>
+      }
 
       @if (store.stats(); as s) {
-        <section class="grille" aria-label="Chiffres clés">
-          <article class="carte">
+        <section class="kpis" aria-label="Chiffres clés">
+          <article class="panneau kpi">
             <h2>Utilisateurs</h2>
-            <div class="chiffre">{{ s.totalUsers | number }}</div>
-            <div class="detail">{{ s.activeUsers | number }} actifs ({{ store.partActifs() }} %)</div>
+            <span class="valeur">{{ s.totalUsers | number }}</span>
+            <span class="note">{{ s.activeUsers | number }} actifs</span>
           </article>
-          <article class="carte" [class.alerte]="s.pendingKycUsers > 0">
+          <article class="panneau kpi" [class.attention]="s.pendingKycUsers > 0">
             <h2>Identités en attente</h2>
-            <div class="chiffre">{{ s.pendingKycUsers | number }}</div>
-            <div class="detail">Vérifications KYC à traiter</div>
+            <span class="valeur">{{ s.pendingKycUsers | number }}</span>
+            <span class="note">Vérifications KYC</span>
           </article>
-          <article class="carte">
+          <article class="panneau kpi">
             <h2>Transactions</h2>
-            <div class="chiffre">{{ s.totalTransactions | number }}</div>
-            <div class="detail">Depuis le lancement</div>
+            <span class="valeur">{{ s.totalTransactions | number }}</span>
+            <span class="note">Depuis le lancement</span>
           </article>
-          <article class="carte">
+          <article class="panneau kpi">
             <h2>Groupes</h2>
-            <div class="chiffre">{{ s.totalGroups | number }}</div>
-            <div class="detail">Tontines et organisations</div>
+            <span class="valeur">{{ s.totalGroups | number }}</span>
+            <span class="note">Tontines et organisations</span>
           </article>
-          <article class="carte">
+          <article class="panneau kpi">
             <h2>Plans d'épargne</h2>
-            <div class="chiffre">{{ s.totalSavingsPlans | number }}</div>
-            <div class="detail">Tous statuts</div>
+            <span class="valeur">{{ s.totalSavingsPlans | number }}</span>
+            <span class="note">Tous statuts</span>
           </article>
         </section>
       }
 
-      <div class="deux">
-        <section class="carte" aria-labelledby="titre-files">
-          <h2 id="titre-files">À traiter ({{ store.totalATraiter() | number }})</h2>
-          <ul>
-            @for (f of store.files(); track f.cle) {
-              <li>
-                <div class="ligne">
-                  <span>{{ f.libelle }}</span>
-                  <strong>{{ f.nombre | number }}</strong>
-                </div>
-                <div
-                  class="piste"
-                  role="img"
-                  [attr.aria-label]="f.libelle + ' : ' + f.nombre"
-                >
-                  <div class="barre" [class.vide]="f.nombre === 0" [style.width.%]="f.part"></div>
-                </div>
-              </li>
+      <div class="corps">
+        <section aria-labelledby="titre-files">
+          <h2 id="titre-files" style="margin: 0 0 1rem; font-size: 1.05rem">
+            À traiter
+            <span class="pastille" [class.attention]="store.totalATraiter() > 0" [class.ok]="store.totalATraiter() === 0">
+              {{ store.totalATraiter() | number }}
+            </span>
+          </h2>
+          <div class="groupes">
+            @for (g of store.groupes(); track g.titre) {
+              <article class="panneau groupe">
+                <h3>
+                  {{ g.titre }}
+                  <span class="pastille" [class.attention]="g.total > 0" [class.neutre]="g.total === 0">
+                    {{ g.total | number }}
+                  </span>
+                </h3>
+                <ul>
+                  @for (f of g.items; track f.cle) {
+                    <li>
+                      <div class="ligne">
+                        <span>{{ f.libelle }}</span>
+                        <strong>{{ f.nombre | number }}</strong>
+                      </div>
+                      <div class="piste" role="img" [attr.aria-label]="f.libelle + ' : ' + f.nombre">
+                        <div class="barre" [class.zero]="f.nombre === 0" [style.width.%]="f.part"></div>
+                      </div>
+                    </li>
+                  }
+                </ul>
+              </article>
             } @empty {
-              <li class="vide-msg">Rien à traiter pour le moment.</li>
+              <p class="panneau vide">Rien à traiter pour le moment.</p>
             }
-          </ul>
+          </div>
         </section>
 
-        <section class="carte" aria-labelledby="titre-nuit">
-          <h2 id="titre-nuit">Rapport de nuit</h2>
-          @if (store.rapportNuit(); as r) {
-            <span class="etat" [class.ok]="r.ok" [class.ecart]="!r.ok">
-              {{ r.ok ? 'Comptes en règle' : 'Écart détecté' }}
-            </span>
-            <div class="detail">Contrôle du {{ r.le | date: 'dd/MM/yyyy HH:mm' }}</div>
-            @if (!r.ok) {
-              <div class="detail">
-                {{ r.comptesEnEcart | number }} compte(s) en écart, {{ r.ecartTotal | number }} GNF
+        <div class="colonne">
+          @if (store.stats(); as s) {
+            <section class="panneau" aria-labelledby="titre-actifs">
+              <h2 id="titre-actifs">Comptes actifs</h2>
+              <div class="repartition">
+                <div
+                  class="anneau"
+                  role="img"
+                  [attr.aria-label]="store.partActifs() + ' % de comptes actifs'"
+                  [style.background]="
+                    'conic-gradient(var(--bleu) ' + store.partActifs() + '%, var(--bleu-clair) 0)'
+                  "
+                >
+                  <span>{{ store.partActifs() }} %</span>
+                </div>
+                <div class="legende">
+                  <span><i class="point" style="background: var(--bleu)"></i>Actifs : {{ s.activeUsers | number }}</span>
+                  <span>
+                    <i class="point" style="background: var(--bleu-clair)"></i>Autres :
+                    {{ s.totalUsers - s.activeUsers | number }}
+                  </span>
+                </div>
               </div>
-            }
-          } @else {
-            <p class="vide-msg">Aucun contrôle enregistré.</p>
+            </section>
           }
-        </section>
+
+          <section class="panneau nuit" aria-labelledby="titre-nuit">
+            <h2 id="titre-nuit">Rapport de nuit</h2>
+            @if (store.rapportNuit(); as r) {
+              <span class="pastille" [class.ok]="r.ok" [class.danger]="!r.ok">
+                {{ r.ok ? 'Comptes en règle' : 'Écart détecté' }}
+              </span>
+              <div class="detail">Contrôle du {{ r.le | date: 'dd/MM/yyyy à HH:mm' }}</div>
+              @if (!r.ok) {
+                <div class="detail">
+                  {{ r.comptesEnEcart | number }} compte(s) en écart,
+                  {{ r.ecartTotal | number }} GNF
+                </div>
+              }
+            } @else {
+              <p class="vide">Aucun contrôle enregistré.</p>
+            }
+          </section>
+        </div>
       </div>
     </app-admin-shell>
   `,
