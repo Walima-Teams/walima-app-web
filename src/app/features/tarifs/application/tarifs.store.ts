@@ -1,6 +1,6 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { messageDErreur } from '../../../shared/message-erreur';
 import { TarifsAdmin } from '../data-access/tarif.model';
 import { TarifsApi } from '../data-access/tarifs.api';
 
@@ -47,13 +47,4 @@ export class TarifsStore {
       this._occupe.set(false);
     }
   }
-}
-
-export function messageDErreur(e: unknown): string {
-  if (e instanceof HttpErrorResponse) {
-    const m = e.error?.message;
-    if (Array.isArray(m)) return m.join(' ');
-    if (typeof m === 'string') return m;
-  }
-  return 'Une erreur est survenue. Réessaie dans un instant.';
 }

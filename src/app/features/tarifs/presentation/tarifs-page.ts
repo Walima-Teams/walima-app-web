@@ -1,28 +1,24 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { AuthService } from '../../../auth.service';
+import { AdminShell } from '../../../shared/layout/admin-shell';
 import { LigneGrille, UniteTarif } from '../data-access/tarif.model';
 import { TarifsStore } from '../application/tarifs.store';
 
 /** Couche présentation : affiche, relaie les actions, ne contient aucune règle de tarif. */
 @Component({
   selector: 'app-tarifs-page',
-  imports: [DatePipe, DecimalPipe, RouterLink],
+  imports: [AdminShell, DatePipe, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e3e6ec; border-radius: 0.75rem; }
+    caption { text-align: left; font-weight: 600; padding: 0.5rem 0; }
+    th, td { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid #eef0f5; vertical-align: middle; }
+    thead th { color: #5b6478; font-size: 0.8rem; text-transform: uppercase; }
+    input { width: 7rem; padding: 0.4rem; margin-right: 0.4rem; }
+    .erreur { background: #fee2e2; color: #991b1b; padding: 0.75rem 1rem; border-radius: 0.5rem; }
+  `,
   template: `
-    <header class="barre">
-      <strong>Walima — Administration</strong>
-      <nav aria-label="Menu principal">
-        <a routerLink="/">Accueil</a>
-        <a routerLink="/tarifs" aria-current="page">Tarifs</a>
-      </nav>
-      <span class="espace"></span>
-      <button type="button" (click)="quitter()">Se déconnecter</button>
-    </header>
-    <main class="contenu">
-      <h1>Tarifs</h1>
-
+    <app-admin-shell titre="Tarifs">
       @if (store.erreur(); as erreur) {
         <p role="alert" class="erreur">{{ erreur }}</p>
       }
@@ -115,13 +111,11 @@ import { TarifsStore } from '../application/tarifs.store';
           }
         </tbody>
       </table>
-    </main>
+    </app-admin-shell>
   `,
 })
 export class TarifsPage implements OnInit {
   protected readonly store = inject(TarifsStore);
-  private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
 
   ngOnInit(): void {
     void this.store.charger();
@@ -143,10 +137,5 @@ export class TarifsPage implements OnInit {
 
   protected annuler(id: string): void {
     void this.store.annuler(id);
-  }
-
-  protected quitter(): void {
-    this.auth.deconnecter();
-    void this.router.navigateByUrl('/connexion');
   }
 }
