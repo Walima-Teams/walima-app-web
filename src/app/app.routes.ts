@@ -20,8 +20,13 @@ export const routes: Routes = [
   },
   {
     path: '',
-    canActivate: [adminGuard],
     pathMatch: 'full',
+    loadComponent: () =>
+      import('./features/vitrine/presentation/vitrine-page').then((m) => m.VitrinePage),
+  },
+  {
+    path: 'admin',
+    canActivate: [adminGuard],
     loadComponent: () =>
       import('./features/tableau-de-bord/presentation/tableau-de-bord-page').then(
         (m) => m.TableauDeBordPage,
@@ -42,4 +47,5 @@ export const routes: Routes = [
       ),
   },
   { path: '**', redirectTo: '' },
+  // shortcut: l'ancien tableau de bord à la racine devient /admin ; les favoris vers « / » mènent à la vitrine.
 ];

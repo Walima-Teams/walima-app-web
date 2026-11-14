@@ -63,7 +63,7 @@ export class Connexion {
   }
 
   private async arriver(): Promise<void> {
-    await this.router.navigateByUrl(this.auth.estAdmin() ? '/' : '/espace');
+    await this.router.navigateByUrl(this.auth.estAdmin() ? '/admin' : '/espace');
   }
 
   private async executer(action: () => Promise<void>): Promise<void> {

@@ -44,12 +44,12 @@ import { AuthService } from '../../core/auth/auth.service';
   `,
   template: `
     <aside class="menu">
-      <a class="logo" routerLink="/" aria-label="Walima, accueil">
+      <a class="logo" routerLink="/admin" aria-label="Walima, accueil">
         <img src="walima_logo_horizontal_sombre.svg" alt="Walima" />
       </a>
       <div class="rubrique">Pilotage</div>
       <nav aria-label="Menu principal">
-        <a routerLink="/" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }">
+        <a routerLink="/admin" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <rect x="3" y="3" width="7" height="9" rx="1.5" />
             <rect x="14" y="3" width="7" height="5" rx="1.5" />
