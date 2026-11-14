@@ -1,5 +1,5 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { AdminShell } from '../../../shared/layout/admin-shell';
 import { TableauStore } from '../application/tableau.store';
 
@@ -11,13 +11,32 @@ import { TableauStore } from '../application/tableau.store';
   styles: `
     .entete { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
     .entete p { margin: 0; color: var(--discret); font-size: 0.9rem; }
-    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr)); gap: 1rem; }
-    .kpi { display: flex; flex-direction: column; gap: 0.35rem; }
-    .kpi h2 { margin: 0; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--discret); }
-    .kpi .valeur { font-size: 1.9rem; font-weight: 700; color: var(--texte); line-height: 1.15; font-variant-numeric: tabular-nums; }
-    .kpi .note { font-size: 0.82rem; color: var(--discret); }
-    .kpi.attention { border-left: 4px solid var(--attention); }
+    /* Bandeau de chiffres clés : une seule carte, cellules séparées par un filet */
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); padding: 0; overflow: hidden; }
+    .kpi { display: flex; flex-direction: column; gap: 0.3rem; padding: 1.1rem 1.4rem; border-left: 1px solid var(--bordure); }
+    .kpi:first-child { border-left: 0; }
+    .kpi h2 { margin: 0; font-size: 0.78rem; font-weight: 600; color: var(--discret); }
+    .kpi .valeur { font-size: 1.7rem; font-weight: 700; color: var(--bleu); line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .kpi .note { font-size: 0.8rem; color: var(--discret); }
     .kpi.attention .valeur { color: var(--attention); }
+
+    /* Puces de filtre avec compteur */
+    .puces { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+    .puce { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.9rem; font-size: 0.85rem; font-weight: 600; color: var(--bleu); background: var(--surface); border: 1px solid var(--bordure); border-radius: 0.6rem; }
+    .puce:hover { background: var(--bleu-clair); }
+    .puce[aria-pressed='true'] { background: var(--bleu); border-color: var(--bleu); color: #fff; box-shadow: 0 4px 10px rgba(27, 68, 188, 0.25); }
+    .puce .nb { padding: 0 0.45rem; border-radius: 1rem; font-size: 0.75rem; background: var(--bleu-clair); color: var(--bleu); }
+    .puce[aria-pressed='true'] .nb { background: rgba(255, 255, 255, 0.22); color: #fff; }
+
+    /* Carte prioritaire : la file la plus chargée, en bleu comme le « Top pick » du gabarit */
+    .groupe { transition: transform 0.15s, box-shadow 0.15s; }
+    .groupe:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(22, 48, 107, 0.1); }
+    .groupe.priorite { background: var(--bleu); border-color: var(--bleu); color: #fff; box-shadow: 0 10px 24px rgba(27, 68, 188, 0.3); }
+    .groupe.priorite h3, .groupe.priorite li { color: #fff; border-color: rgba(255, 255, 255, 0.2); }
+    .groupe.priorite .pastille { background: #fff; color: var(--bleu); }
+    .groupe.priorite .piste { background: rgba(255, 255, 255, 0.25); }
+    .groupe.priorite .barre { background: #fff; }
+    .etiquette { display: inline-block; margin-bottom: 0.5rem; padding: 0.1rem 0.6rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; border-radius: 0.4rem; background: #fff; color: var(--bleu); }
     .corps { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
     @media (max-width: 64rem) { .corps { grid-template-columns: 1fr; } }
     .groupes { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; }
@@ -51,28 +70,28 @@ import { TableauStore } from '../application/tableau.store';
       }
 
       @if (store.stats(); as s) {
-        <section class="kpis" aria-label="Chiffres clés">
-          <article class="panneau kpi">
+        <section class="panneau kpis" aria-label="Chiffres clés">
+          <article class="kpi">
             <h2>Utilisateurs</h2>
             <span class="valeur">{{ s.totalUsers | number }}</span>
             <span class="note">{{ s.activeUsers | number }} actifs</span>
           </article>
-          <article class="panneau kpi" [class.attention]="s.pendingKycUsers > 0">
+          <article class="kpi" [class.attention]="s.pendingKycUsers > 0">
             <h2>Identités en attente</h2>
             <span class="valeur">{{ s.pendingKycUsers | number }}</span>
             <span class="note">Vérifications KYC</span>
           </article>
-          <article class="panneau kpi">
+          <article class="kpi">
             <h2>Transactions</h2>
             <span class="valeur">{{ s.totalTransactions | number }}</span>
             <span class="note">Depuis le lancement</span>
           </article>
-          <article class="panneau kpi">
+          <article class="kpi">
             <h2>Groupes</h2>
             <span class="valeur">{{ s.totalGroups | number }}</span>
             <span class="note">Tontines et organisations</span>
           </article>
-          <article class="panneau kpi">
+          <article class="kpi">
             <h2>Plans d'épargne</h2>
             <span class="valeur">{{ s.totalSavingsPlans | number }}</span>
             <span class="note">Tous statuts</span>
@@ -88,9 +107,29 @@ import { TableauStore } from '../application/tableau.store';
               {{ store.totalATraiter() | number }}
             </span>
           </h2>
+          @if (store.groupes().length > 1) {
+            <div class="puces" role="group" aria-label="Filtrer par domaine">
+              <button type="button" class="puce" [attr.aria-pressed]="filtre() === ''" (click)="filtre.set('')">
+                Tous <span class="nb">{{ store.totalATraiter() | number }}</span>
+              </button>
+              @for (g of store.groupes(); track g.titre) {
+                <button
+                  type="button"
+                  class="puce"
+                  [attr.aria-pressed]="filtre() === g.titre"
+                  (click)="filtre.set(g.titre)"
+                >
+                  {{ g.titre }} <span class="nb">{{ g.total | number }}</span>
+                </button>
+              }
+            </div>
+          }
           <div class="groupes">
-            @for (g of store.groupes(); track g.titre) {
-              <article class="panneau groupe">
+            @for (g of visibles(); track g.titre) {
+              <article class="panneau groupe" [class.priorite]="g.titre === prioritaire()">
+                @if (g.titre === prioritaire()) {
+                  <span class="etiquette">Priorité</span>
+                }
                 <h3>
                   {{ g.titre }}
                   <span class="pastille" [class.attention]="g.total > 0" [class.neutre]="g.total === 0">
@@ -167,6 +206,18 @@ import { TableauStore } from '../application/tableau.store';
 })
 export class TableauDeBordPage implements OnInit {
   protected readonly store = inject(TableauStore);
+  /** Titre du domaine filtré ; vide = tous. */
+  protected readonly filtre = signal('');
+  protected readonly visibles = computed(() =>
+    this.store.groupes().filter((g) => !this.filtre() || g.titre === this.filtre()),
+  );
+  /** La file la plus chargée (si elle n'est pas vide) est mise en avant, sauf si une seule carte est affichée. */
+  protected readonly prioritaire = computed(() => {
+    const gs = this.store.groupes();
+    if (gs.length < 2 || this.filtre()) return '';
+    const max = gs.reduce((a, g) => (g.total > a.total ? g : a), gs[0]);
+    return max.total > 0 ? max.titre : '';
+  });
 
   ngOnInit(): void {
     void this.store.charger();
