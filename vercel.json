@@ -1,0 +1,6 @@
+{
+  "framework": "angular",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist/walima_web/browser",
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}
