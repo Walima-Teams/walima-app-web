@@ -56,7 +56,7 @@ describe('authentification', () => {
     sessionStorage.setItem('walima_acces', 't');
     const garde = TestBed.runInInjectionContext(() => adminGuard({} as never, {} as never));
     await new Promise((r) => setTimeout(r));
-    ctrl.expectOne(`${API}/auth/me`).flush({ data: { userId: '1', role: 'SUPER_ADMIN' } });
+    ctrl.expectOne(`${API}/auth/me`).flush({ data: { userId: '1', role: 'super_admin' } });
     expect(await garde).toBe(true);
     expect(TestBed.inject(AuthService).estAdmin()).toBe(true);
   });

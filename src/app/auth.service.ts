@@ -38,7 +38,7 @@ export class AuthService {
   private renouvellement: Promise<string> | null = null;
 
   readonly user = this._user.asReadonly();
-  readonly estAdmin = computed(() => this._user()?.role === 'SUPER_ADMIN');
+  readonly estAdmin = computed(() => this._user()?.role === 'super_admin');
 
   get accessToken(): string | null {
     return sessionStorage.getItem(CLE_ACCES);
