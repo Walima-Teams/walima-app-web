@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
-import { API } from '../../../auth.service';
+import { API } from '../../../core/auth/auth.service';
 import { TarifsAdmin } from '../data-access/tarif.model';
 import { TarifsStore } from './tarifs.store';
 

@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
-import { API, Enveloppe } from '../../../auth.service';
+import { API, Enveloppe } from '../../../core/auth/auth.service';
 import { TarifsAdmin } from './tarif.model';
 
 /** Couche d'accès aux données : seul endroit qui connaît les routes `admin/tarifs`. */

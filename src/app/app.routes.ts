@@ -1,11 +1,15 @@
 import { Routes } from '@angular/router';
-import { adminGuard } from './auth.guard';
-import { AccesReserve } from './pages/acces-reserve';
-import { Connexion } from './pages/connexion';
+import { adminGuard, utilisateurGuard } from './core/auth/auth.guard';
+import { Connexion } from './core/auth/connexion';
 
 export const routes: Routes = [
   { path: 'connexion', component: Connexion },
-  { path: 'acces-reserve', component: AccesReserve },
+  {
+    path: 'espace',
+    canActivate: [utilisateurGuard],
+    loadComponent: () =>
+      import('./features/espace/presentation/espace-page').then((m) => m.EspacePage),
+  },
   {
     path: '',
     canActivate: [adminGuard],

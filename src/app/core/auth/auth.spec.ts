@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { describe, expect, it, beforeEach } from 'vitest';
 import { authInterceptor } from './auth.interceptor';
-import { adminGuard } from './auth.guard';
+import { adminGuard, utilisateurGuard } from './auth.guard';
 import { API, AuthService } from './auth.service';
 
 describe('authentification', () => {
@@ -43,13 +43,28 @@ describe('authentification', () => {
     expect(sessionStorage.getItem('walima_acces')).toBe('neuf');
   });
 
-  it('garde : compte ordinaire envoyé vers « Accès réservé »', async () => {
+  it('garde admin : compte ordinaire envoyé vers son espace', async () => {
     sessionStorage.setItem('walima_acces', 't');
     const garde = TestBed.runInInjectionContext(() => adminGuard({} as never, {} as never));
     await new Promise((r) => setTimeout(r));
-    ctrl.expectOne(`${API}/auth/me`).flush({ data: { userId: '1', role: 'USER' } });
+    ctrl.expectOne(`${API}/auth/me`).flush({ data: { userId: '1', role: 'user' } });
     const res = await garde;
-    expect(TestBed.inject(Router).serializeUrl(res as never)).toBe('/acces-reserve');
+    expect(TestBed.inject(Router).serializeUrl(res as never)).toBe('/espace');
+  });
+
+  it('garde utilisateur : compte ordinaire passe', async () => {
+    sessionStorage.setItem('walima_acces', 't');
+    const garde = TestBed.runInInjectionContext(() => utilisateurGuard({} as never, {} as never));
+    await new Promise((r) => setTimeout(r));
+    ctrl.expectOne(`${API}/auth/me`).flush({ data: { userId: '1', role: 'user' } });
+    expect(await garde).toBe(true);
+  });
+
+  it('garde utilisateur : sans session, envoyé vers la connexion', async () => {
+    const res = await TestBed.runInInjectionContext(() =>
+      utilisateurGuard({} as never, {} as never),
+    );
+    expect(TestBed.inject(Router).serializeUrl(res as never)).toBe('/connexion');
   });
 
   it('garde : SUPER_ADMIN passe', async () => {

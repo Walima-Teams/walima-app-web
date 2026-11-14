@@ -2,14 +2,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { AuthService } from '../auth.service';
+import { AuthService } from './auth.service';
 
 @Component({
   selector: 'app-connexion',
   imports: [FormsModule],
   template: `
     <main class="carte">
-      <h1>Walima — Administration</h1>
+      <h1>Walima</h1>
       @if (etape() === 'identifiants') {
         <form (ngSubmit)="valider()">
           <label>Email ou téléphone
@@ -50,7 +50,7 @@ export class Connexion {
       if ((await this.auth.connecter(this.identifiant.trim(), this.pin)) === 'code') {
         this.etape.set('code');
       } else {
-        await this.router.navigateByUrl('/');
+        await this.arriver();
       }
     });
   }
@@ -58,8 +58,12 @@ export class Connexion {
   async validerCode(): Promise<void> {
     await this.executer(async () => {
       await this.auth.verifierCode(this.code.trim());
-      await this.router.navigateByUrl('/');
+      await this.arriver();
     });
+  }
+
+  private async arriver(): Promise<void> {
+    await this.router.navigateByUrl(this.auth.estAdmin() ? '/' : '/espace');
   }
 
   private async executer(action: () => Promise<void>): Promise<void> {
