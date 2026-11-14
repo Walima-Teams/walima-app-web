@@ -14,7 +14,7 @@ export interface Utilisateur {
   role: string;
 }
 
-interface Enveloppe<T> {
+export interface Enveloppe<T> {
   statusCode: number;
   message: string;
   data: T;

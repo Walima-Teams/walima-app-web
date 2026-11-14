@@ -1,14 +1,16 @@
 import { Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth.service';
 
 @Component({
   selector: 'app-accueil',
+  imports: [RouterLink],
   template: `
     <header class="barre">
       <strong>Walima — Administration</strong>
       <nav aria-label="Menu principal">
-        <a href="/" aria-current="page">Accueil</a>
+        <a routerLink="/" aria-current="page">Accueil</a>
+        <a routerLink="/tarifs">Tarifs</a>
       </nav>
       <span class="espace"></span>
       <span>{{ auth.user()?.firstName }} {{ auth.user()?.lastName }}</span>
