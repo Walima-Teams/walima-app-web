@@ -3,7 +3,7 @@
 :root {
   --nuit: #16306b;
   --bleu: #1b44bc;
-  --bleu-clair: #e8edfb;
+  --bleu-clair: color-mix(in srgb, var(--bleu) 10%, var(--surface));
   --fond: #f4f6fb;
   --surface: #ffffff;
   --texte: #16306b;
@@ -19,6 +19,26 @@
   --ombre: 0 1px 2px rgba(22, 48, 107, 0.06), 0 1px 3px rgba(22, 48, 107, 0.04);
   --rayon: 0.75rem;
 }
+
+/* Thème sombre choisi dans le panneau de personnalisation (pages admin seulement) */
+:root[data-theme='sombre'] {
+  --nuit: #c9d4f5;
+  --fond: #0e1330;
+  --surface: #161d42;
+  --texte: #eaeefc;
+  --texte-doux: #b9c3e3;
+  --discret: #8c98c0;
+  --bordure: #263163;
+  --ok: #86efac;
+  --ok-fond: #14391f;
+  --attention: #fcd34d;
+  --attention-fond: #3a2c0b;
+  --danger: #fca5a5;
+  --danger-fond: #4a1a1a;
+  --ombre: 0 1px 2px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+:root[data-animations='non'] *, :root[data-animations='non'] *::before, :root[data-animations='non'] *::after { transition: none !important; animation: none !important; }
 
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: var(--texte-doux); background: var(--fond); line-height: 1.5; }
