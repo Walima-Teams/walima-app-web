@@ -25,5 +25,13 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/tarifs/presentation/tarifs-page').then((m) => m.TarifsPage),
   },
+  {
+    path: 'mesures-succes',
+    canActivate: [adminGuard],
+    loadComponent: () =>
+      import('./features/mesures-succes/presentation/mesures-succes-page').then(
+        (m) => m.MesuresSuccesPage,
+      ),
+  },
   { path: '**', redirectTo: '' },
 ];

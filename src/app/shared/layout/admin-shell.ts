@@ -65,6 +65,12 @@ import { AuthService } from '../../core/auth/auth.service';
           </svg>
           Tarifs
         </a>
+        <a routerLink="/mesures-succes" routerLinkActive="actif">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+          </svg>
+          Mesures de succès
+        </a>
       </nav>
       <div class="pied">Administration Walima</div>
     </aside>
