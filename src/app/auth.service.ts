@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 
 // shortcut: URL du back de production codée ici (le web n'a pas d'environnement
 // de test), à passer en configuration si un back de test apparaît.
-export const API = 'https://walima-back.onrender.com/api/v1';
+export const API = 'https://walima-back.onrender.com';
 
 export interface Utilisateur {
   userId: string;
