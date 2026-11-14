@@ -2,9 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-// shortcut: URL du back codée ici, à passer en configuration d'environnement
-// quand l'hébergement du web sera choisi (23.4a, étape 3).
-export const API = 'http://localhost:3000/api/v1';
+// shortcut: URL du back de production codée ici (le web n'a pas d'environnement
+// de test), à passer en configuration si un back de test apparaît.
+export const API = 'https://walima-back.onrender.com/api/v1';
 
 export interface Utilisateur {
   userId: string;
