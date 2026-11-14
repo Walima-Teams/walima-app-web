@@ -1,0 +1,125 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+
+// shortcut: URL du back codée ici, à passer en configuration d'environnement
+// quand l'hébergement du web sera choisi (23.4a, étape 3).
+export const API = 'http://localhost:3000/api/v1';
+
+export interface Utilisateur {
+  userId: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: string;
+}
+
+interface Enveloppe<T> {
+  statusCode: number;
+  message: string;
+  data: T;
+}
+
+interface Jetons {
+  accessToken: string;
+  refreshToken: string;
+}
+
+export type ResultatConnexion = 'ok' | 'code';
+
+const CLE_ACCES = 'walima_acces';
+const CLE_RENOUVELLEMENT = 'walima_renouvellement';
+
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private readonly http = inject(HttpClient);
+  private readonly _user = signal<Utilisateur | null>(null);
+  private sessionCode: string | null = null;
+  private renouvellement: Promise<string> | null = null;
+
+  readonly user = this._user.asReadonly();
+  readonly estAdmin = computed(() => this._user()?.role === 'SUPER_ADMIN');
+
+  get accessToken(): string | null {
+    return sessionStorage.getItem(CLE_ACCES);
+  }
+
+  private get refreshToken(): string | null {
+    return sessionStorage.getItem(CLE_RENOUVELLEMENT);
+  }
+
+  private garder(j: Jetons): void {
+    sessionStorage.setItem(CLE_ACCES, j.accessToken);
+    sessionStorage.setItem(CLE_RENOUVELLEMENT, j.refreshToken);
+  }
+
+  /** Étape 1 : « code » si le serveur demande le code à 6 chiffres. */
+  async connecter(emailOrPhone: string, password: string): Promise<ResultatConnexion> {
+    const r = await firstValueFrom(
+      this.http.post<Enveloppe<Jetons & { requires2FA?: boolean; otpSessionToken?: string }>>(
+        `${API}/auth/login`,
+        { emailOrPhone, password },
+      ),
+    );
+    if (r.data.requires2FA && r.data.otpSessionToken) {
+      this.sessionCode = r.data.otpSessionToken;
+      return 'code';
+    }
+    this.garder(r.data);
+    await this.chargerMoi();
+    return 'ok';
+  }
+
+  /** Étape 2, si le serveur a demandé un code. */
+  async verifierCode(code: string): Promise<void> {
+    const r = await firstValueFrom(
+      this.http.post<Enveloppe<Jetons>>(`${API}/auth/verify-otp`, {
+        code,
+        sessionToken: this.sessionCode,
+      }),
+    );
+    this.sessionCode = null;
+    this.garder(r.data);
+    await this.chargerMoi();
+  }
+
+  /** Relit le profil ; sans jeton valide, la session est fermée. */
+  async chargerMoi(): Promise<Utilisateur | null> {
+    if (!this.accessToken) return null;
+    try {
+      const r = await firstValueFrom(this.http.get<Enveloppe<Utilisateur>>(`${API}/auth/me`));
+      this._user.set(r.data);
+      return r.data;
+    } catch {
+      this.deconnecter();
+      return null;
+    }
+  }
+
+  /** Un seul renouvellement à la fois, même si plusieurs appels expirent ensemble. */
+  renouveler(): Promise<string> {
+    this.renouvellement ??= this.faireRenouveler().finally(() => (this.renouvellement = null));
+    return this.renouvellement;
+  }
+
+  private async faireRenouveler(): Promise<string> {
+    const refreshToken = this.refreshToken;
+    if (!refreshToken) throw new Error('pas de jeton de renouvellement');
+    try {
+      const r = await firstValueFrom(
+        this.http.post<Enveloppe<Jetons>>(`${API}/auth/refresh`, { refreshToken }),
+      );
+      this.garder(r.data);
+      return r.data.accessToken;
+    } catch (e) {
+      this.deconnecter();
+      throw e;
+    }
+  }
+
+  deconnecter(): void {
+    sessionStorage.removeItem(CLE_ACCES);
+    sessionStorage.removeItem(CLE_RENOUVELLEMENT);
+    this._user.set(null);
+  }
+}

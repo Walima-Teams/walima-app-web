@@ -1,0 +1,9 @@
+body { margin: 0; font-family: system-ui, sans-serif; color: #1a1a1a; background: #f6f6f4; }
+.carte { max-width: 22rem; margin: 4rem auto; padding: 1.5rem; background: #fff; border-radius: .5rem; }
+.carte form, .carte label { display: grid; gap: .75rem; }
+input { padding: .6rem; font-size: 1rem; }
+button { padding: .6rem 1rem; font-size: 1rem; cursor: pointer; }
+.erreur { color: #b00020; }
+.barre { display: flex; align-items: center; gap: 1rem; padding: .75rem 1rem; background: #fff; border-bottom: 1px solid #ddd; }
+.barre .espace { flex: 1; }
+.contenu { padding: 1rem; }
