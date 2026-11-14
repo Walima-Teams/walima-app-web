@@ -11,6 +11,14 @@ export const routes: Routes = [
       import('./features/espace/presentation/espace-page').then((m) => m.EspacePage),
   },
   {
+    path: 'espace/mesures-organisation',
+    canActivate: [utilisateurGuard],
+    loadComponent: () =>
+      import('./features/mesures-organisation/presentation/mesures-organisation-page').then(
+        (m) => m.MesuresOrganisationPage,
+      ),
+  },
+  {
     path: '',
     canActivate: [adminGuard],
     pathMatch: 'full',
