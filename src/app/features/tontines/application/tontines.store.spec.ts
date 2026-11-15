@@ -1,5 +1,9 @@
-import { GroupeComplet } from '../data-access/tontines.api';
-import { enLigne } from './tontines.store';
+import { TestBed } from '@angular/core/testing';
+import { Subject, of, throwError } from 'rxjs';
+import { describe, expect, it, vi } from 'vitest';
+import { AuthService } from '../../../core/auth/auth.service';
+import { GroupeComplet, RecuCotisation, TontinesApi } from '../data-access/tontines.api';
+import { TontinesStore, enLigne } from './tontines.store';
 
 const groupe = (statuts: string[], tourStatus = 'active'): GroupeComplet => ({
   groupe: {
@@ -20,6 +24,52 @@ const groupe = (statuts: string[], tourStatus = 'active'): GroupeComplet => ({
       dueDate: '2026-12-01T00:00:00.000Z',
     })),
   },
+});
+
+describe('TontinesStore.cotiser', () => {
+  const recu: RecuCotisation = {
+    contribution: 50000,
+    solidarityAmount: 0,
+    amountDebited: 50000,
+    penalty: 0,
+    cycleNumber: 2,
+  };
+  let cotiser: ReturnType<typeof vi.fn>;
+  let store: TontinesStore;
+
+  const monter = (reponse: () => unknown) => {
+    cotiser = vi.fn(reponse);
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: TontinesApi, useValue: { cotiser, mesGroupes: () => of([]) } },
+        { provide: AuthService, useValue: { user: () => ({ userId: 'moi' }) } },
+      ],
+    });
+    store = TestBed.inject(TontinesStore);
+  };
+
+  it('un double clic = un seul appel', async () => {
+    const reponse = new Subject<RecuCotisation>();
+    monter(() => reponse);
+    const un = store.cotiser('g1', '1234');
+    void store.cotiser('g1', '1234');
+    reponse.next(recu);
+    reponse.complete();
+    await un;
+    expect(cotiser).toHaveBeenCalledTimes(1);
+    expect(store.recus()['g1']).toEqual(recu);
+  });
+
+  it('une relance après échec garde la même clé, une nouvelle intention en change', async () => {
+    let n = 0;
+    monter(() => (n++ === 0 ? throwError(() => new Error('réseau')) : of(recu)));
+    await store.cotiser('g1', '1234');
+    await store.cotiser('g1', '1234');
+    await store.cotiser('g1', '1234');
+    const cles = cotiser.mock.calls.map((a: unknown[]) => a[2]);
+    expect(cles[1]).toBe(cles[0]);
+    expect(cles[2]).not.toBe(cles[0]);
+  });
 });
 
 describe('enLigne', () => {

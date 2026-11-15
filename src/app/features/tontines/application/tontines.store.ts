@@ -2,7 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { messageDErreur } from '../../../shared/message-erreur';
-import { GroupeComplet, TontinesApi } from '../data-access/tontines.api';
+import { GroupeComplet, RecuCotisation, TontinesApi } from '../data-access/tontines.api';
 
 export interface LigneTontine {
   id: string;
@@ -45,6 +45,32 @@ export class TontinesStore {
   readonly lignes = this._lignes.asReadonly();
   readonly erreur = this._erreur.asReadonly();
   readonly occupe = this._occupe.asReadonly();
+
+  /** Groupe dont la cotisation part : bloque le double clic. */
+  private readonly _cotisation = signal<string | null>(null);
+  private readonly _recus = signal<Record<string, RecuCotisation>>({});
+  /** Une clé par intention de payer, gardée jusqu'au succès : une relance rend le même reçu. */
+  private readonly cles = new Map<string, string>();
+  readonly cotisationEnCours = this._cotisation.asReadonly();
+  readonly recus = this._recus.asReadonly();
+
+  async cotiser(groupId: string, pin: string): Promise<void> {
+    if (this._cotisation() !== null) return;
+    this._cotisation.set(groupId);
+    this._erreur.set(null);
+    const cle = this.cles.get(groupId) ?? crypto.randomUUID();
+    this.cles.set(groupId, cle);
+    try {
+      const recu = await firstValueFrom(this.api.cotiser(groupId, pin, cle));
+      this.cles.delete(groupId);
+      this._recus.update((r) => ({ ...r, [groupId]: recu }));
+      await this.charger();
+    } catch (e) {
+      this._erreur.set(messageDErreur(e));
+    } finally {
+      this._cotisation.set(null);
+    }
+  }
 
   async charger(): Promise<void> {
     this._occupe.set(true);

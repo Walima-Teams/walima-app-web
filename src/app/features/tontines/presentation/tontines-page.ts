@@ -35,6 +35,22 @@ import { TontinesStore } from '../application/tontines.store';
                 avant le {{ d.echeance | date: 'dd/MM/yyyy' }}
               }
             </p>
+            <form (submit)="cotiser($event, t.id, pin)">
+              <label>
+                Code PIN
+                <input #pin type="password" inputmode="numeric" maxlength="4"
+                       autocomplete="current-password" required />
+              </label>
+              <button type="submit" [disabled]="store.cotisationEnCours() !== null">
+                {{ store.cotisationEnCours() === t.id ? 'Paiement…' : 'Cotiser' }}
+              </button>
+            </form>
+          }
+          @if (store.recus()[t.id]; as r) {
+            <p role="status">
+              Cotisation réglée : {{ r.amountDebited | number: '1.0-0' }} GNF débités (tour
+              {{ r.cycleNumber }}).
+            </p>
           }
         </section>
       }
@@ -43,6 +59,11 @@ import { TontinesStore } from '../application/tontines.store';
 })
 export class TontinesPage implements OnInit {
   protected readonly store = inject(TontinesStore);
+
+  protected cotiser(e: Event, groupId: string, pin: HTMLInputElement): void {
+    e.preventDefault();
+    void this.store.cotiser(groupId, pin.value).then(() => (pin.value = ''));
+  }
 
   ngOnInit(): void {
     void this.store.charger();

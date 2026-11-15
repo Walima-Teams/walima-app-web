@@ -31,7 +31,16 @@ export interface GroupeComplet {
   tourEnCours: TourEnCours | null;
 }
 
-/** Seul endroit qui connaît la route `tontines/mine/complet` (mêmes données que l'app). */
+/** Reçu d'une cotisation réglée (rendu à l'identique si l'appel est rejoué). */
+export interface RecuCotisation {
+  contribution: number;
+  solidarityAmount: number;
+  amountDebited: number;
+  penalty: number;
+  cycleNumber: number;
+}
+
+/** Seul endroit qui connaît les routes `tontines/…` de l'espace (mêmes données que l'app). */
 @Injectable({ providedIn: 'root' })
 export class TontinesApi {
   private readonly http = inject(HttpClient);
@@ -39,6 +48,15 @@ export class TontinesApi {
   mesGroupes(): Observable<GroupeComplet[]> {
     return this.http
       .get<Enveloppe<GroupeComplet[]>>(`${API}/tontines/mine/complet`)
+      .pipe(map((r) => r.data));
+  }
+
+  cotiser(groupId: string, pin: string, idempotencyKey: string): Observable<RecuCotisation> {
+    return this.http
+      .post<Enveloppe<RecuCotisation>>(`${API}/tontines/${groupId}/contributions`, {
+        pin,
+        idempotencyKey,
+      })
       .pipe(map((r) => r.data));
   }
 }
