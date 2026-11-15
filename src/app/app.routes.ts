@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { adminGuard, utilisateurGuard } from './core/auth/auth.guard';
 import { Connexion } from './core/auth/connexion';
+import { marchandGuard } from './features/commerce/application/marchand.guard';
 
 export const routes: Routes = [
   { path: 'connexion', component: Connexion },
@@ -37,8 +38,22 @@ export const routes: Routes = [
       import('./features/retrait/presentation/retrait-page').then((m) => m.RetraitPage),
   },
   {
-    path: 'espace/catalogue',
+    path: 'espace/devenir-marchand',
     canActivate: [utilisateurGuard],
+    loadComponent: () =>
+      import('./features/commerce/presentation/devenir-marchand-page').then(
+        (m) => m.DevenirMarchandPage,
+      ),
+  },
+  {
+    path: 'espace/commerce',
+    canActivate: [marchandGuard],
+    loadComponent: () =>
+      import('./features/commerce/presentation/commerce-page').then((m) => m.CommercePage),
+  },
+  {
+    path: 'espace/catalogue',
+    canActivate: [marchandGuard],
     loadComponent: () =>
       import('./features/catalogue/presentation/catalogue-page').then((m) => m.CataloguePage),
   },

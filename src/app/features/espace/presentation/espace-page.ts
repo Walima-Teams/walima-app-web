@@ -1,6 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { CommerceStore } from '../../commerce/application/commerce.store';
 import { RetraitStore } from '../../retrait/application/retrait.store';
 
 // shortcut: accueil de l'espace = liste de liens, sans résumé du solde ; à enrichir avec 28.7+.
@@ -16,8 +17,14 @@ import { RetraitStore } from '../../retrait/application/retrait.store';
       @if (retrait.possibilites()?.ouvert) {
         <p><a routerLink="/espace/retrait">Retirer vers le mobile money</a></p>
       }
-      <p><a routerLink="/espace/catalogue">Mon catalogue (marchand)</a></p>
       <p><a routerLink="/espace/mesures-organisation">Mesures de mon organisation</a></p>
+      @if (commerce.actif()) {
+        <h2>Mon commerce</h2>
+        <p><a routerLink="/espace/commerce">Mon profil et ma photo</a></p>
+        <p><a routerLink="/espace/catalogue">Mon catalogue</a></p>
+      } @else {
+        <p><a routerLink="/espace/devenir-marchand">Mon commerce</a></p>
+      }
       <button (click)="quitter()">Se déconnecter</button>
     </main>
   `,
@@ -25,9 +32,11 @@ import { RetraitStore } from '../../retrait/application/retrait.store';
 export class EspacePage implements OnInit {
   protected readonly auth = inject(AuthService);
   protected readonly retrait = inject(RetraitStore);
+  protected readonly commerce = inject(CommerceStore);
 
   ngOnInit(): void {
     void this.retrait.charger();
+    void this.commerce.charger();
   }
   private readonly router = inject(Router);
 
