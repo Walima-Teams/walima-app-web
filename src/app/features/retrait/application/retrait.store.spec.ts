@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
@@ -42,8 +43,28 @@ describe('RetraitStore', () => {
     const d = { montant: 1_000_000, canal: 'om', numero: '620000000' };
     expect(await s.verifier(d)).toBe(true);
     expect(await s.confirmer('1234')).toBe(true);
-    expect(retirer).toHaveBeenCalledWith(d, '1234');
+    expect(retirer).toHaveBeenCalledWith(d, '1234', expect.any(String));
     expect(s.fait()).toBe(1_000_000);
+  });
+
+  it('relance après coupure réseau ou 500 : même clé ; après refus 400 : nouvelle clé', async () => {
+    const erreurs = [
+      new HttpErrorResponse({ status: 0 }),
+      new HttpErrorResponse({ status: 500 }),
+      new HttpErrorResponse({ status: 400 }),
+    ];
+    let n = 0;
+    const retirer = vi.fn(() => (n < erreurs.length ? throwError(() => erreurs[n++]) : of({})));
+    const s = store({ verifier: () => of(verif), retirer, possibilites: () => of({} as Possibilites) });
+    await s.verifier({ montant: 5000, canal: 'om', numero: '620000000' });
+    await s.confirmer('1234');
+    await s.confirmer('1234');
+    await s.confirmer('1234');
+    await s.confirmer('1234');
+    const cles = retirer.mock.calls.map((a: unknown[]) => a[2]);
+    expect(cles[1]).toBe(cles[0]);
+    expect(cles[2]).toBe(cles[0]);
+    expect(cles[3]).not.toBe(cles[0]);
   });
 
   it('PIN refusé par le serveur : erreur affichée, rien de lancé', async () => {

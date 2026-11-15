@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { messageDErreur } from '../../../shared/message-erreur';
@@ -24,6 +25,7 @@ export class RetraitStore {
   private readonly _occupe = signal(false);
   private readonly _fait = signal<number | null>(null);
   private demande: DemandeRetrait | null = null;
+  private cle: string | null = null;
 
   readonly possibilites = this._possibilites.asReadonly();
   readonly disponible = this._disponible.asReadonly();
@@ -61,6 +63,7 @@ export class RetraitStore {
     try {
       this._verification.set(await firstValueFrom(this.api.verifier(d)));
       this.demande = d;
+      this.cle = null;
       return true;
     } catch (e) {
       this._erreur.set(messageDErreur(e));
@@ -80,14 +83,20 @@ export class RetraitStore {
     }
     this._occupe.set(true);
     this._erreur.set(null);
+    // Une clé par intention de retirer, gardée si la réponse manque ou si le serveur
+    // a planté (le retrait a pu partir) : la relance ne double pas le retrait.
+    // Un refus net (4xx) la jette : un nouvel essai est un nouveau retrait.
+    this.cle ??= crypto.randomUUID();
     try {
-      await firstValueFrom(this.api.retirer(d, pin));
+      await firstValueFrom(this.api.retirer(d, pin, this.cle));
     } catch (e) {
+      if (e instanceof HttpErrorResponse && e.status >= 400 && e.status < 500) this.cle = null;
       this._erreur.set(messageDErreur(e));
       return false;
     } finally {
       this._occupe.set(false);
     }
+    this.cle = null;
     this._fait.set(d.montant);
     this.annuler();
     await this.charger();
@@ -96,6 +105,7 @@ export class RetraitStore {
 
   annuler(): void {
     this.demande = null;
+    this.cle = null;
     this._verification.set(null);
   }
 }

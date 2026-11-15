@@ -44,9 +44,9 @@ export class RetraitApi {
       .pipe(map((r) => r.data));
   }
 
-  retirer(d: DemandeRetrait, pin: string): Observable<unknown> {
+  retirer(d: DemandeRetrait, pin: string, cleIdempotence: string): Observable<unknown> {
     return this.http
-      .post<Enveloppe<unknown>>(`${API}/payments/retrait`, { ...d, pin })
+      .post<Enveloppe<unknown>>(`${API}/payments/retrait`, { ...d, pin, cleIdempotence })
       .pipe(map((r) => r.data));
   }
 }
