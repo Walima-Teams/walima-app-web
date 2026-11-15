@@ -37,6 +37,20 @@ export const routes: Routes = [
       import('./features/retrait/presentation/retrait-page').then((m) => m.RetraitPage),
   },
   {
+    path: 'espace/catalogue',
+    canActivate: [utilisateurGuard],
+    loadComponent: () =>
+      import('./features/catalogue/presentation/catalogue-page').then((m) => m.CataloguePage),
+  },
+  {
+    // Lien partagé par le marchand : public, hors garde de connexion.
+    path: 'c/:id',
+    loadComponent: () =>
+      import('./features/catalogue/presentation/catalogue-public-page').then(
+        (m) => m.CataloguePublicPage,
+      ),
+  },
+  {
     path: 'espace/mesures-organisation',
     canActivate: [utilisateurGuard],
     loadComponent: () =>
@@ -54,6 +68,11 @@ export const routes: Routes = [
         pathMatch: 'full',
         loadComponent: () =>
           import('./features/vitrine/presentation/vitrine-page').then((m) => m.VitrinePage),
+      },
+      {
+        path: 'services',
+        loadComponent: () =>
+          import('./features/vitrine/presentation/vitrine-services').then((m) => m.VitrineServices),
       },
       {
         path: 'a-propos',

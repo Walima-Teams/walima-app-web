@@ -16,6 +16,7 @@ import { RetraitStore } from '../../retrait/application/retrait.store';
       @if (retrait.possibilites()?.ouvert) {
         <p><a routerLink="/espace/retrait">Retirer vers le mobile money</a></p>
       }
+      <p><a routerLink="/espace/catalogue">Mon catalogue (marchand)</a></p>
       <p><a routerLink="/espace/mesures-organisation">Mesures de mon organisation</a></p>
       <button (click)="quitter()">Se déconnecter</button>
     </main>
