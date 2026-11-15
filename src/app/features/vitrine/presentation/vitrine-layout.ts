@@ -32,9 +32,11 @@ import { CONTACT, LIEN_TELECHARGEMENT } from './vitrine-contact';
     .v-btn.sur-sombre { background: var(--nuit); color: #fff; }
 
     /* Navbar */
-    .v-entete { position: relative; z-index: 30; background: var(--nuit); color: #fff; }
-    .v-barre { display: flex; align-items: center; gap: 2rem; min-height: 5.4rem; position: relative; }
-    .v-barre .logo img { height: 2.25rem; display: block; }
+    html { scroll-padding-top: 6rem; }
+    /* Navbar flottante : une pastille centrée qui reste visible au défilement, posée sur le haut des pages */
+    .v-entete { position: sticky; top: .75rem; z-index: 30; height: 0; padding: 0 1rem; color: var(--nuit); }
+    .v-barre { display: flex; align-items: center; gap: 1.25rem; min-height: 4.25rem; position: relative; padding: 0 .75rem 0 1.4rem; background: rgb(255 255 255 / .92); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); border: 1px solid rgb(22 48 107 / .08); border-radius: 999px; box-shadow: 0 12px 34px rgb(22 48 107 / .2); }
+    .v-barre .logo img { height: 2.1rem; display: block; }
     .v-liens { display: flex; align-items: center; gap: 2rem; margin-inline: auto; }
     .v-liens a, .v-liens button { font: inherit; font-size: .875rem; font-weight: 500; color: #fff; background: none; border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: .25rem; padding: .5rem 0; }
     .v-liens a.actif { color: var(--or); }
@@ -43,7 +45,7 @@ import { CONTACT, LIEN_TELECHARGEMENT } from './vitrine-contact';
     .v-sous a { color: var(--nuit); padding: .6rem .75rem; border-radius: .5rem; }
     .v-sous a:hover { background: var(--fond); }
     .v-burger { display: none; margin-left: auto; background: none; border: 0; color: #fff; cursor: pointer; padding: .5rem; }
-    .v-mobile { position: absolute; top: 100%; left: 0; right: 0; background: var(--nuit); padding: 1rem; display: grid; gap: .25rem; }
+    .v-mobile { position: absolute; top: calc(100% + .6rem); left: 0; right: 0; background: var(--nuit); padding: 1rem; display: grid; gap: .25rem; border-radius: 1.25rem; box-shadow: 0 16px 40px rgb(22 48 107 / .3); }
     .v-mobile a { color: #fff; padding: .75rem .5rem; border-radius: .5rem; font-weight: 500; }
     .v-mobile a.actif { color: var(--or); }
 
@@ -66,11 +68,12 @@ import { CONTACT, LIEN_TELECHARGEMENT } from './vitrine-contact';
 
     /* Pages intérieures (gabarit Bizplan) : barre de contact, navbar blanche, liens en capitales, pied avec filets pointillés */
     .interne:not(.accueil) .v-wrap { width: min(100% - 2rem, 64rem); }
-    .interne .v-entete { background: #fff; color: var(--nuit); border-bottom: 1px solid #e6eaf3; }
-    .interne .v-barre { min-height: 5rem; }
-    .interne .v-liens { gap: 1.75rem; }
-    .interne .v-liens a, .interne .v-liens button { color: var(--nuit); text-transform: uppercase; font-size: .75rem; font-weight: 700; letter-spacing: .02em; }
-    .interne .v-liens a.actif { color: var(--bleu); }
+    .interne .v-entete { background: transparent; }
+    .interne .v-barre { min-height: 4.25rem; }
+    .v-site .v-entete .v-barre { width: min(100% - 2rem, 62rem); }
+    .interne .v-liens { gap: .15rem; }
+    .interne .v-liens a, .interne .v-liens button { padding: .55rem .9rem; color: var(--nuit); text-transform: uppercase; font-size: .75rem; font-weight: 700; letter-spacing: .02em; border-radius: 999px; }
+    .interne .v-liens a.actif { color: var(--bleu); background: rgb(27 68 188 / .1); }
     .interne .v-burger { color: var(--nuit); }
     .interne .v-pied { background: linear-gradient(rgb(22 48 107 / .93), rgb(22 48 107 / .93)), url('/photos/pied.jpg') center 30% / cover; }
     .interne .v-pied b { text-transform: uppercase; font-size: .875rem; padding-bottom: .7rem; border-bottom: 1px dotted rgb(255 255 255 / .4); }
@@ -96,11 +99,9 @@ import { CONTACT, LIEN_TELECHARGEMENT } from './vitrine-contact';
       .v-btn .t { position: relative; overflow: hidden; }
       .v-btn .t::after { content: ''; position: absolute; top: 0; left: -70%; width: 40%; height: 100%; background: linear-gradient(100deg, transparent, rgb(255 255 255 / .6), transparent); transform: skewX(-20deg); }
       .v-btn:hover .t::after { left: 140%; transition: left .6s ease; }
-      .v-liens > a, .v-deroulant > button { position: relative; }
-      .v-liens > a::after, .v-deroulant > button::after { content: ''; position: absolute; left: 0; bottom: .1rem; width: 100%; height: 2px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .25s ease; }
-      .v-liens > a:hover::after, .v-deroulant > button:hover::after { transform: scaleX(1); }
-      .v-liens a:hover, .v-liens button:hover { color: var(--or); }
-      .interne .v-liens a:hover, .interne .v-liens button:hover { color: var(--bleu); }
+      .interne .v-liens a:hover, .interne .v-liens button:hover { color: var(--bleu); background: rgb(27 68 188 / .08); }
+      .interne .v-liens a.actif:hover { background: rgb(27 68 188 / .14); }
+      .v-barre { animation: v-page .6s ease backwards; }
       .v-sous { animation: v-monte .2s ease backwards; }
       .v-sous a:hover { padding-left: 1rem; }
       .v-pied .col a:hover { transform: translateX(4px); }

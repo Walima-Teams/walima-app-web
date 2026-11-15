@@ -39,7 +39,7 @@ import { TarifsPublicsApi } from '../data-access/tarifs-publics.api';
     .lien .fl { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; color: #fff; background: #9db0dd; border-radius: 50%; }
 
     /* Tarifs */
-    .tarifs { position: relative; padding: 8rem 0 5rem; color: #fff; background: radial-gradient(60% 80% at 100% 100%, rgb(79 123 255 / .7), transparent 70%), linear-gradient(135deg, #16306b, #1b44bc 60%, #4f7bff); }
+    .tarifs { position: relative; overflow: hidden; padding: 8rem 0 5rem; color: #fff; background: radial-gradient(60% 80% at 100% 100%, rgb(79 123 255 / .7), transparent 70%), linear-gradient(135deg, #16306b, #1b44bc 60%, #4f7bff); }
     .tarifs::before { content: ''; position: absolute; top: -1px; left: -5%; width: 110%; height: 5.5rem; background: #fff; border-radius: 0 0 50% 50% / 0 0 100% 100%; }
     .tarifs .v-wrap { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; }
     .carte-tarif { padding: 2rem 2rem 1.75rem; color: var(--nuit); background: #fff; border-radius: .9rem; box-shadow: 0 24px 50px rgb(0 0 0 / .3); }

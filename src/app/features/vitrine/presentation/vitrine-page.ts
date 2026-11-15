@@ -1,10 +1,5 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
-import { messageDErreur } from '../../../shared/message-erreur';
-import { LigneGrille, UniteTarif } from '../../tarifs/data-access/tarif.model';
-import { TarifsPublicsApi } from '../data-access/tarifs-publics.api';
 import { VitrineApercu } from './vitrine-apercu';
 import { VitrineAppel } from './vitrine-appel';
 import { CONTACT, LIEN_TELECHARGEMENT } from './vitrine-contact';
@@ -13,7 +8,7 @@ import { CONTACT, LIEN_TELECHARGEMENT } from './vitrine-contact';
 // Les photos du gabarit sont remplacées par des visuels dessinés en CSS (aucune photo fournie).
 @Component({
   selector: 'app-vitrine-page',
-  imports: [RouterLink, DecimalPipe, DatePipe, VitrineApercu, VitrineAppel],
+  imports: [RouterLink, VitrineApercu, VitrineAppel],
   styles: `
     :host { display: block; --nuit: #16306b; --bleu: #1b44bc; --or: #f0a030; --fond: #f4f6fb; --doux: #4a5a85; }
     h1, h2, h3, p { margin: 0; color: inherit; }
@@ -89,17 +84,6 @@ import { CONTACT, LIEN_TELECHARGEMENT } from './vitrine-contact';
     .etapes li:nth-child(1) p { color: var(--doux); }
     .etapes li:nth-child(3) p { color: rgb(255 255 255 / .75); }
 
-    /* Tarifs */
-    .tarifs { background: var(--fond); border-radius: 1.25rem; padding: 1rem 1.5rem; overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: .9375rem; }
-    th, td { text-align: left; padding: .9rem .5rem; border-bottom: 1px solid rgb(22 48 107 / .12); }
-    th { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--doux); }
-    tbody tr:last-child td { border-bottom: 0; }
-    td:last-child, th:last-child { text-align: right; }
-    td span { font-weight: 700; }
-    td div { font-size: .75rem; color: var(--doux); margin-top: .2rem; }
-    .avis { color: #b42318; }
-
     /* Appel à l'action */
     .appel-action { background: var(--nuit); color: #fff; border-radius: 1.5rem; padding: 3.5rem 2rem; text-align: center; background-image: radial-gradient(50% 120% at 90% 0, rgb(27 68 188 / .7), transparent 70%); }
     .appel-action .doux { color: rgb(255 255 255 / .75); margin: 1rem auto 1.75rem; max-width: 32rem; }
@@ -119,10 +103,13 @@ import { CONTACT, LIEN_TELECHARGEMENT } from './vitrine-contact';
       .onglet a:hover { transform: translateX(3px); background: var(--or); color: var(--nuit); }
       .appel .rond { transition: transform .25s ease; }
       .appel:hover .rond { transform: scale(1.1) rotate(-8deg); }
-      .tarifs tbody tr { transition: background-color .2s ease; }
-      .tarifs tbody tr:hover { background: rgb(27 68 188 / .06); }
       .lien-clair { transition: background-color .2s ease, color .2s ease, transform .2s ease; }
       .lien-clair:hover { background: #fff; color: var(--nuit); transform: translateY(-2px); }
+    }
+
+    /* Photo du héros fixe pendant le défilement (écrans larges ; ignorée si l'utilisateur réduit les animations) */
+    @media (min-width: 62rem) and (prefers-reduced-motion: no-preference) {
+      .hero { background-attachment: scroll, fixed, scroll; }
     }
 
     @media (max-width: 62rem) {
@@ -246,47 +233,6 @@ import { CONTACT, LIEN_TELECHARGEMENT } from './vitrine-contact';
       </div>
     </section>
 
-    <section class="section" id="tarifs" aria-labelledby="titre-tarifs">
-      <div class="v-wrap">
-        <div class="titre-section v-anim-g">
-          <span class="v-eyebrow">Transparence</span>
-          <h2 id="titre-tarifs">Nos tarifs</h2>
-        </div>
-        <div class="tarifs v-anim-z">
-          @if (erreur()) {
-            <p class="avis" role="alert">{{ erreur() }}</p>
-          } @else if (grille() === null) {
-            <p class="doux">Chargement des tarifs…</p>
-          } @else {
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Service</th>
-                  <th scope="col">Tarif</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (ligne of grille(); track ligne.cle) {
-                  <tr>
-                    <td>{{ ligne.libelle }}</td>
-                    <td>
-                      <span>{{ ligne.valeur | number: '1.0-4' }} {{ symbole(ligne.unite) }}</span>
-                      @if (ligne.aVenir; as hausse) {
-                        <div>
-                          {{ hausse.valeur | number: '1.0-4' }} {{ symbole(ligne.unite) }} à partir du
-                          {{ hausse.effectifLe | date: 'dd/MM/yyyy' }}
-                        </div>
-                      }
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          }
-        </div>
-      </div>
-    </section>
-
     <section class="section fond">
       <div class="v-wrap">
         <div class="appel-action v-anim-z">
@@ -305,23 +251,8 @@ import { CONTACT, LIEN_TELECHARGEMENT } from './vitrine-contact';
     </section>
   `,
 })
-export class VitrinePage implements OnInit {
-  private readonly api = inject(TarifsPublicsApi);
-  protected readonly grille = signal<LigneGrille[] | null>(null);
-  protected readonly erreur = signal<string | null>(null);
+export class VitrinePage {
   protected readonly telechargement = LIEN_TELECHARGEMENT;
   protected readonly contact = CONTACT;
   protected readonly telBrut = CONTACT.telephone.replace(/\s/g, '');
-
-  async ngOnInit(): Promise<void> {
-    try {
-      this.grille.set(await firstValueFrom(this.api.lire()));
-    } catch (e) {
-      this.erreur.set(messageDErreur(e));
-    }
-  }
-
-  protected symbole(unite: UniteTarif): string {
-    return unite === 'pourcent' ? '%' : 'GNF';
-  }
 }

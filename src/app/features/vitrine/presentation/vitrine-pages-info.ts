@@ -74,6 +74,9 @@ const FORMULAIRE = `
     .hero h1 { max-width: 28rem; font-size: clamp(2rem, 4.2vw, 3.1rem); line-height: 1.12; font-weight: 700; text-shadow: 0 2px 12px rgb(0 0 0 / .25); }
     .hero .filet-h { width: 17rem; max-width: 100%; height: 2px; margin: 1rem 0; background: linear-gradient(90deg, rgb(255 255 255 / .85), transparent); }
     .hero p { font-size: 1.0625rem; color: rgb(255 255 255 / .92); }
+    @media (min-width: 62rem) and (prefers-reduced-motion: no-preference) {
+      .hero { background-attachment: scroll, fixed; }
+    }
     .bouton { display: inline-block; margin-top: 1.75rem; padding: .8rem 1.5rem; font-size: .875rem; font-weight: 600; color: var(--nuit); background: #fff; border-radius: .3rem; box-shadow: 0 6px 18px rgb(0 0 0 / .2); }
 
     .cartes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.9rem; }

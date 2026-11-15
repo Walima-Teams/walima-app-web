@@ -40,11 +40,13 @@ Aucune autre couleur (pas de violet, pas de vert citron, pas de rose).
 
 | Usage | Valeur |
 |---|---|
-| Bouton rond, pastille d'icône | `linear-gradient(135deg, #4F7BFF, #1B44BC)` (`--wl-degrade-bouton`) |
+| **Boutons principaux (pages d'authentification, espace utilisateur, administration)** | **linear-gradient(110deg, #16306B 20%, #1B44BC 100%)**, le même dégradé que le héros de l'accueil (--wl-degrade-hero) ; au survol le dégradé glisse (ackground-position: 100% 0) |
+| Pastille d'icône | `linear-gradient(135deg, #4F7BFF, #1B44BC)` (`--wl-degrade-bouton`) |
 | Bandeau, carte vedette, section tarifs | `linear-gradient(135deg, #16306B 0%, #1B44BC 55%, #4F7BFF)` (`--wl-degrade-bandeau`) |
 | Bandeau de chiffres | `linear-gradient(120deg, #1B44BC, #4F7BFF 70%, #7FA0FF)` (`--wl-degrade-chiffres`) |
 | Vague de bas de section | `linear-gradient(#4F7BFF, #9DB6FF)` |
 | Halo de fond (clair) | `radial-gradient(… rgb(27 68 188 / .10), transparent 70%)` et un halo orange à `.10` |
+| Panneau visuel d'une page d'authentification, bandeau d'appel | fond #16306B + halos gb(79 123 255 / .6), gb(27 68 188 / .9) et un halo orange .28 (jamais de bleu pastel, jamais de violet) |
 | Halo de héros (sombre) | `radial-gradient(… rgb(27 68 188 / .6), transparent 70%)` sur `#16306B` |
 
 ## 4. Typographie
@@ -69,8 +71,8 @@ Aucune autre couleur (pas de violet, pas de vert citron, pas de rose).
 
 | Composant | Classes | Remarques |
 |---|---|---|
-| Bouton principal | `wl-btn` | Bleu, texte blanc, survol : monte de 2 px et passe en bleu nuit |
-| Bouton d'action forte | `wl-btn wl-btn-or` | Orange, texte bleu nuit : un seul par écran |
+| Bouton principal | `wl-btn` | **Dégradé du héros** (bleu nuit vers bleu), texte blanc ; survol : monte de 2 px et le dégradé glisse |
+| Bouton orange | `wl-btn wl-btn-or` | Réservé au site public (appels à l'action de la vitrine) ; pas dans l'authentification ni l'administration |
 | Bouton secondaire | `wl-btn wl-btn-vide` | Contour fin |
 | Bouton destructif | `wl-btn wl-btn-danger` | Suppressions, retraits |
 | Bouton pilule à flèche | `v-btn` (vitrine) | Réservé au site public |
@@ -144,8 +146,7 @@ menus, sélecteurs de date, notifications…). On ne recode pas ce que PrimeNG f
   bleue (`--wl-bleu` en 500/600, `--wl-bleu-vif`, `--wl-nuit` en 900), surfaces claires `--wl-fond` / `--wl-surface`,
   rayon `0.5rem` pour les champs et boutons, police Inter, focus `--wl-focus`. Mode sombre branché sur
   `data-theme='sombre'` (`darkModeSelector`). Aucun violet ni vert par défaut de PrimeNG ne doit rester.
-- Équivalences : bouton principal = `p-button` primaire (bleu) · bouton d'action forte = sévérité « warn » réglée sur
-  l'orange `--wl-or` · bouton secondaire = `outlined` · suppression = sévérité « danger » · champs = `pInputText`,
+- Équivalences : bouton principal = `p-button` primaire avec le **dégradé du héros** (`--wl-degrade-hero`, fond animé au survol comme `wl-btn`) · bouton secondaire = `outlined` · suppression = sévérité « danger » · champs = `pInputText`,
   `p-password`, `p-select`, `p-datepicker` · tableaux = `p-table` · états = `p-tag` (couleurs ok / attention / danger du §2) ·
   retours = `p-toast` · confirmations = `p-confirmdialog`.
 - On garde les classes `wl-*` pour ce que PrimeNG ne couvre pas (cartes, bandeaux, dégradés) et les **mêmes animations** (§8).

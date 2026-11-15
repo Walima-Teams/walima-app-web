@@ -23,7 +23,8 @@
   --wl-attention: #8a5a00; --wl-attention-fond: #fdf1da;
   --wl-danger: #b42318; --wl-danger-fond: #fde8e6;
   /* Dégradés */
-  --wl-degrade-bouton: linear-gradient(135deg, #4f7bff, #1b44bc);
+  --wl-degrade-hero: linear-gradient(110deg, #16306b 20%, #1b44bc 100%); /* boutons principaux : même dégradé que le héros de l'accueil */
+  --wl-degrade-bouton: linear-gradient(135deg, #4f7bff, #1b44bc); /* pastilles d'icône, pas les boutons */
   --wl-degrade-bandeau: linear-gradient(135deg, #16306b 0%, #1b44bc 55%, #4f7bff);
   --wl-degrade-chiffres: linear-gradient(120deg, #1b44bc, #4f7bff 70%, #7fa0ff);
   /* Formes */
@@ -54,7 +55,7 @@
 @keyframes wl-flotte { from { transform: translateY(0); } to { transform: translateY(-.9rem); } }
 
 /* Boutons : .wl-btn (principal bleu), .wl-btn-or (action forte), .wl-btn-vide (secondaire), .wl-btn-danger */
-.wl-btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; padding: .8rem 1.4rem; font: inherit; font-size: .9375rem; font-weight: 600; line-height: 1.2; color: #fff; text-decoration: none; background: var(--wl-bleu); border: 0; border-radius: var(--wl-rayon-champ); cursor: pointer; }
+.wl-btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; padding: .8rem 1.4rem; font: inherit; font-size: .9375rem; font-weight: 600; line-height: 1.2; color: #fff; text-decoration: none; background: var(--wl-degrade-hero) 0 0 / 200% 100%; border: 0; border-radius: var(--wl-rayon-champ); cursor: pointer; }
 .wl-btn:disabled { opacity: .6; cursor: progress; }
 .wl-btn-or { color: var(--wl-nuit); background: var(--wl-or); }
 .wl-btn-vide { color: var(--wl-texte); background: transparent; border: 1px solid var(--wl-bordure); }
@@ -85,8 +86,9 @@
 
 /* Survols et entrées, coupés si l'utilisateur réduit les animations */
 @media (prefers-reduced-motion: no-preference) {
-  .wl-btn, .wl-carte, .wl-saisie { transition: transform .2s ease, box-shadow .25s ease, background-color .2s ease, border-color .2s ease; }
-  .wl-btn:not(:disabled):hover { transform: translateY(-2px); background: var(--wl-nuit); box-shadow: 0 10px 22px rgb(27 68 188 / .35); }
+  .wl-btn, .wl-carte, .wl-saisie { transition: transform .2s ease, box-shadow .25s ease, background-color .2s ease, background-position .45s ease, border-color .2s ease; }
+  .wl-btn:not(:disabled):hover { transform: translateY(-2px); background-position: 100% 0; box-shadow: 0 10px 22px rgb(27 68 188 / .35); }
+  .wl-btn-danger:not(:disabled):hover { background: #8f1c12; }
   .wl-btn-or:not(:disabled):hover { background: var(--wl-or-clair); color: var(--wl-nuit); box-shadow: 0 10px 22px rgb(240 160 48 / .4); }
   .wl-btn-vide:not(:disabled):hover { background: rgb(27 68 188 / .06); box-shadow: none; color: var(--wl-texte); }
   .wl-carte-survol:hover { transform: translateY(-8px); box-shadow: var(--wl-ombre-survol); }

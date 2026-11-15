@@ -2,7 +2,7 @@ import { Component, ViewEncapsulation } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 // Coque commune des pages d'authentification, d'après le gabarit « Nuedest » : carte à deux moitiés,
-// formulaire à gauche, visuel fluide et cartes qui défilent à droite. Palette du site vitrine :
+// formulaire à gauche, visuel fluide et cartes qui défilent à droite. Panneau de droite = dégradé bleu nuit du héros et du bandeau d'appel du site vitrine. Palette :
 // bleu nuit #16306B, bleu #1B44BC, orange #F0A030 (réservé aux accents).
 // Styles globaux (pas d'encapsulation, classes préfixées auth-) : les pages projetées s'en servent.
 @Component({
@@ -30,16 +30,16 @@ import { RouterLink } from '@angular/router';
     .auth-ligne { display: flex; justify-content: flex-end; font-size: .8125rem; }
     .auth-lien { font-weight: 600; color: var(--bleu); text-decoration: none; }
     .auth-lien:hover { text-decoration: underline; }
-    .auth-bouton { padding: .85rem 1rem; font: inherit; font-size: .9375rem; font-weight: 600; color: #fff; background: var(--bleu); border: 0; border-radius: .5rem; cursor: pointer; }
+    .auth-bouton { padding: .85rem 1rem; font: inherit; font-size: .9375rem; font-weight: 600; color: #fff; background: linear-gradient(110deg, #16306b 20%, #1b44bc 100%) 0 0 / 200% 100%; border: 0; border-radius: .5rem; cursor: pointer; }
     .auth-bouton:disabled { opacity: .6; cursor: progress; }
     .auth-pied { margin: 1.25rem 0 0; text-align: center; font-size: .8125rem; color: var(--doux); }
     .auth-erreur { margin: 1rem 0 0; padding: .7rem .9rem; font-size: .8125rem; color: #b42318; background: #fde8e6; border-radius: .5rem; }
     .auth-info { margin: 0 0 1rem; padding: .7rem .9rem; font-size: .8125rem; color: #166534; background: #dcfce7; border-radius: .5rem; }
 
     /* Moitié droite : visuel fluide et cartes qui défilent */
-    .auth-droite { position: relative; display: grid; align-content: center; overflow: hidden; background: #c9d8ff; }
-    .auth-art { position: absolute; inset: -25%; background: radial-gradient(40% 35% at 22% 25%, #4f7bff, transparent 70%), radial-gradient(34% 30% at 80% 18%, #ffd6a0, transparent 70%), radial-gradient(45% 40% at 72% 80%, #1b44bc, transparent 70%), radial-gradient(35% 35% at 14% 86%, #ffe3c2, transparent 70%), radial-gradient(30% 30% at 50% 52%, #dbe6ff, transparent 70%), repeating-radial-gradient(circle at 30% 40%, transparent 0 1.6rem, rgb(255 255 255 / .22) 1.65rem 1.75rem); filter: blur(12px); }
-    .auth-bulle { position: absolute; border-radius: 50%; background: radial-gradient(circle at 30% 28%, rgb(255 255 255 / .9), rgb(255 255 255 / .15) 35%, rgb(27 68 188 / .25) 75%); box-shadow: inset 0 0 1.2rem rgb(255 255 255 / .6), 0 .6rem 1.4rem rgb(22 48 107 / .25); }
+    .auth-droite { position: relative; display: grid; align-content: center; overflow: hidden; background: #16306b; }
+    .auth-art { position: absolute; inset: -25%; background: radial-gradient(40% 35% at 22% 22%, rgb(79 123 255 / .6), transparent 70%), radial-gradient(32% 28% at 86% 14%, rgb(240 160 48 / .28), transparent 70%), radial-gradient(48% 42% at 74% 86%, rgb(27 68 188 / .9), transparent 70%), radial-gradient(36% 36% at 12% 88%, rgb(79 123 255 / .4), transparent 70%), repeating-radial-gradient(circle at 30% 40%, transparent 0 1.6rem, rgb(255 255 255 / .07) 1.65rem 1.75rem); filter: blur(10px); }
+    .auth-bulle { position: absolute; border-radius: 50%; background: radial-gradient(circle at 30% 28%, rgb(255 255 255 / .75), rgb(255 255 255 / .12) 38%, rgb(79 123 255 / .35) 78%); box-shadow: inset 0 0 1.2rem rgb(255 255 255 / .35), 0 .6rem 1.4rem rgb(0 0 0 / .3); }
     .auth-bulle.b1 { left: 8%; top: 14%; width: 4.2rem; height: 4.2rem; }
     .auth-bulle.b2 { right: 10%; bottom: 14%; width: 6rem; height: 6rem; }
     .auth-bulle.b3 { left: 20%; bottom: 10%; width: 2.2rem; height: 2.2rem; }
@@ -77,8 +77,8 @@ import { RouterLink } from '@angular/router';
       .auth-piste { animation: auth-defile 15s ease-in-out infinite; }
       .auth-defile:hover .auth-piste { animation-play-state: paused; }
       .auth-saisie input, .auth-oeil { transition: border-color .2s ease, box-shadow .2s ease, color .2s ease; }
-      .auth-bouton { transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease; }
-      .auth-bouton:not(:disabled):hover { transform: translateY(-2px); background: var(--nuit); box-shadow: 0 10px 22px rgb(27 68 188 / .35); }
+      .auth-bouton { transition: transform .2s ease, box-shadow .2s ease, background-position .45s ease; }
+      .auth-bouton:not(:disabled):hover { transform: translateY(-2px); background-position: 100% 0; box-shadow: 0 10px 22px rgb(27 68 188 / .35); }
       .auth-bouton:not(:disabled):active { transform: translateY(0); }
       .auth-lien { transition: color .2s ease; }
       .auth-erreur, .auth-info { animation: auth-entree .3s ease; }
