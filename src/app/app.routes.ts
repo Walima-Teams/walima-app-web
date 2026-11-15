@@ -14,64 +14,6 @@ export const routes: Routes = [
     loadComponent: () => import('./core/auth/mot-de-passe-oublie').then((m) => m.MotDePasseOublie),
   },
   {
-    path: 'espace',
-    canActivate: [utilisateurGuard],
-    loadComponent: () =>
-      import('./features/espace/presentation/espace-page').then((m) => m.EspacePage),
-  },
-  {
-    path: 'espace/solde',
-    canActivate: [utilisateurGuard],
-    loadComponent: () =>
-      import('./features/portefeuille/presentation/portefeuille-page').then(
-        (m) => m.PortefeuillePage,
-      ),
-  },
-  {
-    path: 'espace/tontines',
-    canActivate: [utilisateurGuard],
-    loadComponent: () =>
-      import('./features/tontines/presentation/tontines-page').then((m) => m.TontinesPage),
-  },
-  {
-    path: 'espace/epargne',
-    canActivate: [utilisateurGuard],
-    loadComponent: () =>
-      import('./features/epargne/presentation/epargne-page').then((m) => m.EpargnePage),
-  },
-  {
-    path: 'espace/retrait',
-    canActivate: [utilisateurGuard],
-    loadComponent: () =>
-      import('./features/retrait/presentation/retrait-page').then((m) => m.RetraitPage),
-  },
-  {
-    path: 'espace/devenir-marchand',
-    canActivate: [utilisateurGuard],
-    loadComponent: () =>
-      import('./features/commerce/presentation/devenir-marchand-page').then(
-        (m) => m.DevenirMarchandPage,
-      ),
-  },
-  {
-    path: 'espace/commerce',
-    canActivate: [marchandGuard],
-    loadComponent: () =>
-      import('./features/commerce/presentation/commerce-page').then((m) => m.CommercePage),
-  },
-  {
-    path: 'espace/catalogue',
-    canActivate: [marchandGuard],
-    loadComponent: () =>
-      import('./features/catalogue/presentation/catalogue-page').then((m) => m.CataloguePage),
-  },
-  {
-    path: 'espace/fidelite',
-    canActivate: [marchandGuard],
-    loadComponent: () =>
-      import('./features/fidelite/presentation/fidelite-page').then((m) => m.FidelitePage),
-  },
-  {
     // Lien partagé par le marchand : public, hors garde de connexion.
     path: 'c/:id',
     loadComponent: () =>
@@ -80,12 +22,79 @@ export const routes: Routes = [
       ),
   },
   {
-    path: 'espace/mesures-organisation',
+    // Compte utilisateur : une coque commune (menu, barre du haut) et une page par module.
+    path: 'espace',
     canActivate: [utilisateurGuard],
     loadComponent: () =>
-      import('./features/mesures-organisation/presentation/mesures-organisation-page').then(
-        (m) => m.MesuresOrganisationPage,
-      ),
+      import('./features/espace/presentation/espace-coque').then((m) => m.EspaceCoque),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () =>
+          import('./features/espace/presentation/espace-page').then((m) => m.EspacePage),
+      },
+      {
+        path: 'solde',
+        loadComponent: () =>
+          import('./features/portefeuille/presentation/portefeuille-page').then(
+            (m) => m.PortefeuillePage,
+          ),
+      },
+      {
+        path: 'tontines',
+        loadComponent: () =>
+          import('./features/tontines/presentation/tontines-page').then((m) => m.TontinesPage),
+      },
+      {
+        path: 'epargne',
+        loadComponent: () =>
+          import('./features/epargne/presentation/epargne-page').then((m) => m.EpargnePage),
+      },
+      {
+        path: 'retrait',
+        loadComponent: () =>
+          import('./features/retrait/presentation/retrait-page').then((m) => m.RetraitPage),
+      },
+      {
+        path: 'devenir-marchand',
+        loadComponent: () =>
+          import('./features/commerce/presentation/devenir-marchand-page').then(
+            (m) => m.DevenirMarchandPage,
+          ),
+      },
+      {
+        path: 'commerce',
+        canActivate: [marchandGuard],
+        loadComponent: () =>
+          import('./features/commerce/presentation/commerce-page').then((m) => m.CommercePage),
+      },
+      {
+        path: 'catalogue',
+        canActivate: [marchandGuard],
+        loadComponent: () =>
+          import('./features/catalogue/presentation/catalogue-page').then((m) => m.CataloguePage),
+      },
+      {
+        path: 'ventes',
+        canActivate: [marchandGuard],
+        loadComponent: () =>
+          import('./features/ventes/presentation/ventes-page').then((m) => m.VentesPage),
+      },
+      {
+        path: 'fidelite',
+        canActivate: [marchandGuard],
+        loadComponent: () =>
+          import('./features/fidelite/presentation/fidelite-page').then((m) => m.FidelitePage),
+      },
+      {
+        path: 'mesures-organisation',
+        loadComponent: () =>
+          import('./features/mesures-organisation/presentation/mesures-organisation-page').then(
+            (m) => m.MesuresOrganisationPage,
+          ),
+      },
+    ],
   },
   {
     path: '',

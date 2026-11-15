@@ -5,7 +5,9 @@ import { ApplicationConfig, LOCALE_ID, provideBrowserGlobalErrorListeners } from
 import { provideRouter, withInMemoryScrolling } from '@angular/router';
 
 import { routes } from './app.routes';
+import { providePrimeNG } from 'primeng/config';
 import { authInterceptor } from './core/auth/auth.interceptor';
+import { WalimaPreset } from './core/theme/walima-theme';
 
 registerLocaleData(localeFr);
 
@@ -15,5 +17,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withInMemoryScrolling({ anchorScrolling: 'enabled', scrollPositionRestoration: 'top' })),
     provideHttpClient(withInterceptors([authInterceptor])),
+    // Thème PrimeNG aux couleurs de la charte ; le mode sombre suit data-theme='sombre'.
+    providePrimeNG({ theme: { preset: WalimaPreset, options: { darkModeSelector: "[data-theme='sombre']" } } }),
   ],
 };

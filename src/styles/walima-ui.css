@@ -102,3 +102,44 @@
     .wl-anim-t { animation-name: wl-bascule; }
   }
 }
+
+/* Pages du compte utilisateur et de l'administration (modèle : docs/CHARTE-GRAPHIQUE.md §9) */
+.wl-page { display: grid; gap: 1.5rem; max-width: 64rem; margin-inline: auto; }
+.wl-page-titre { margin: 0; font-size: clamp(1.5rem, 3vw, 1.9rem); font-weight: 700; color: var(--wl-texte); }
+.wl-page-sous { margin: .3rem 0 0; font-size: .9rem; color: var(--wl-texte-doux); }
+.wl-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.25rem; }
+.wl-carte-titre { margin: 0 0 .75rem; font-size: 1.0625rem; font-weight: 700; color: var(--wl-texte); }
+.wl-etiquette { margin: 0; font-size: .75rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--wl-discret); }
+.wl-carte-bleue .wl-etiquette { color: rgb(255 255 255 / .75); }
+.wl-chiffre { margin: .35rem 0 0; font-size: 1.9rem; font-weight: 700; line-height: 1.15; color: var(--wl-bleu); }
+.wl-chiffre small { font-size: 1rem; font-weight: 600; }
+.wl-carte-bleue .wl-chiffre { color: #fff; }
+.wl-doux { margin: .35rem 0 0; font-size: .875rem; color: var(--wl-texte-doux); }
+.wl-carte-bleue .wl-doux { color: rgb(255 255 255 / .8); }
+.wl-ligne { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.wl-formulaire { display: grid; gap: 1rem; }
+.wl-deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; }
+.wl-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.wl-champ .p-inputtext, .wl-champ .p-select, .wl-champ .p-textarea, .wl-champ .p-inputnumber { width: 100%; }
+.wl-liste { display: grid; margin: 0; padding: 0; list-style: none; }
+.wl-liste li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: .85rem 0; border-bottom: 1px solid var(--wl-bordure); }
+.wl-liste li:last-child { border-bottom: 0; }
+.wl-lien { font-weight: 600; color: var(--wl-bleu); text-decoration: none; }
+.wl-lien:hover { text-decoration: underline; }
+.wl-vide { margin: 0; padding: 1.25rem; text-align: center; font-size: .9rem; color: var(--wl-discret); background: var(--wl-fond); border-radius: var(--wl-rayon-champ); }
+
+/* PrimeNG : les boutons principaux reprennent le dégradé du héros de l'accueil (charte §3) */
+.p-button.p-component:not(.p-button-outlined):not(.p-button-text):not(.p-button-link):not(.p-button-secondary):not(.p-button-danger):not(.p-button-success):not(.p-button-warn):not(.p-button-contrast) { color: #fff; background: var(--wl-degrade-hero) 0 0 / 200% 100%; border-color: transparent; }
+.p-button.p-component:not(.p-button-outlined):not(.p-button-text):not(.p-button-link):not(.p-button-secondary):not(.p-button-danger):not(.p-button-success):not(.p-button-warn):not(.p-button-contrast):hover:not(:disabled) { background: var(--wl-degrade-hero) 100% 0 / 200% 100%; border-color: transparent; }
+@media (prefers-reduced-motion: no-preference) {
+  .p-button.p-component { transition: background-position .45s ease, transform .2s ease, box-shadow .25s ease, background-color .2s ease; }
+  .p-button.p-component:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 22px rgb(27 68 188 / .3); }
+  .wl-page > * { animation: wl-monte .45s ease backwards; }
+  .wl-page > :nth-child(2) { animation-delay: .06s; }
+  .wl-page > :nth-child(3) { animation-delay: .12s; }
+  .wl-page > :nth-child(4) { animation-delay: .18s; }
+}
+/* Les pages ne doivent jamais dépasser l'écran : les tableaux défilent dans leur carte */
+.wl-page, .wl-page > * { min-width: 0; }
+.wl-carte { overflow-x: auto; }
+a.p-button, a[pButton] { text-decoration: none; }

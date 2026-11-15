@@ -1,6 +1,9 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
+import { MessageModule } from 'primeng/message';
+import { TagModule } from 'primeng/tag';
 import { montantEnLettres } from '../../../shared/montant-en-lettres';
 import { CatalogueStore } from '../application/catalogue.store';
 import { Produit } from '../data-access/catalogue.api';
@@ -8,55 +11,59 @@ import { Produit } from '../data-access/catalogue.api';
 /** Écran du marchand : ajouter, modifier, retirer un produit et copier le lien à partager. */
 @Component({
   selector: 'app-catalogue-page',
-  imports: [DecimalPipe, RouterLink],
+  imports: [DecimalPipe, ButtonModule, InputTextModule, MessageModule, TagModule],
   template: `
-    <main class="carte">
-      <p><a routerLink="/espace">← Mon espace</a></p>
-      <h1>Mon catalogue</h1>
-      @if (store.erreur(); as e) {
-        <p role="alert">{{ e }}</p>
-      }
-
-      @if (store.lien(); as lien) {
-        <p>
-          <button type="button" (click)="copier(lien)">Copier le lien</button>
-          @if (copie()) {
-            <span role="status"> Lien copié : collez-le dans WhatsApp.</span>
-          }
-        </p>
-      }
-
-      <form (submit)="ajouter($event, nom, prix)">
-        <h2>Ajouter un produit</h2>
-        <label>Nom <input #nom maxlength="80" minlength="2" required /></label>
-        <label>
-          Prix (GNF)
-          <input #prix type="number" min="1" max="1000000000" step="1" inputmode="numeric" required />
-        </label>
-        <button type="submit" [disabled]="store.occupe()">Ajouter</button>
-      </form>
-
-      <ul>
-        @for (p of store.produits(); track p.id) {
-          <li>
-            <strong>{{ p.nom }}</strong> · {{ p.prix | number: '1.0-0' }} GNF
-            <small>({{ lettres(p.prix) }})</small>
-            @if (!p.active) {
-              <em> · retiré</em>
-            }
-            <button type="button" [disabled]="store.occupe()" (click)="changerPrix(p)">Changer le prix</button>
-            <button type="button" [disabled]="store.occupe()" (click)="basculer(p)">
-              {{ p.active ? 'Retirer' : 'Remettre' }}
-            </button>
-          </li>
-        } @empty {
-          <li>Aucun produit pour l'instant.</li>
+    <div class="wl-page">
+      <header class="wl-ligne">
+        <div>
+          <h1 class="wl-page-titre">Mon catalogue</h1>
+          <p class="wl-page-sous">Les produits que vos clients voient sur votre lien à partager.</p>
+        </div>
+        @if (store.lien(); as lien) {
+          <div class="wl-actions">
+            <button pButton type="button" severity="secondary" [outlined]="true" label="Copier le lien" (click)="copier(lien)"></button>
+            @if (copie()) { <p-message severity="success" role="status" text="Lien copié : collez-le dans WhatsApp." /> }
+          </div>
         }
-      </ul>
-    </main>
+      </header>
+      @if (store.erreur(); as e) {
+        <p-message severity="error" [text]="e" role="alert" />
+      }
+
+      <section class="wl-carte">
+        <h2 class="wl-carte-titre">Ajouter un produit</h2>
+        <form class="wl-formulaire" (submit)="ajouter($event, nom, prix)">
+          <div class="wl-deux">
+            <label class="wl-champ"><span class="wl-label">Nom</span><input pInputText #nom maxlength="80" minlength="2" required /></label>
+            <label class="wl-champ"><span class="wl-label">Prix (GNF)</span><input pInputText #prix type="number" min="1" max="1000000000" step="1" inputmode="numeric" required /></label>
+          </div>
+          <div class="wl-actions"><button pButton type="submit" label="Ajouter" [disabled]="store.occupe()"></button></div>
+        </form>
+      </section>
+
+      <section class="wl-carte">
+        <h2 class="wl-carte-titre">Mes produits</h2>
+        <ul class="wl-liste">
+          @for (p of store.produits(); track p.id) {
+            <li>
+              <span>
+                <strong>{{ p.nom }}</strong> · {{ p.prix | number: '1.0-0' }} GNF
+                <span class="wl-doux">({{ lettres(p.prix) }})</span>
+                @if (!p.active) { <p-tag value="Retiré" severity="secondary" /> }
+              </span>
+              <span class="wl-actions">
+                <button pButton type="button" size="small" severity="secondary" [outlined]="true" label="Changer le prix" [disabled]="store.occupe()" (click)="changerPrix(p)"></button>
+                <button pButton type="button" size="small" [severity]="p.active ? 'danger' : 'secondary'" [outlined]="true" [label]="p.active ? 'Retirer' : 'Remettre'" [disabled]="store.occupe()" (click)="basculer(p)"></button>
+              </span>
+            </li>
+          } @empty {
+            <li><span class="wl-doux">Aucun produit pour l'instant.</span></li>
+          }
+        </ul>
+      </section>
+    </div>
   `,
-})
-export class CataloguePage implements OnInit {
+})export class CataloguePage implements OnInit {
   protected readonly store = inject(CatalogueStore);
   protected readonly copie = signal(false);
 

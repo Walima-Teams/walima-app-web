@@ -1,90 +1,98 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
+import { MessageModule } from 'primeng/message';
+import { SelectModule } from 'primeng/select';
 import { RetraitStore } from '../application/retrait.store';
 
 @Component({
   selector: 'app-retrait-page',
-  imports: [DecimalPipe, RouterLink],
+  imports: [DecimalPipe, FormsModule, ButtonModule, InputTextModule, MessageModule, SelectModule],
   template: `
-    <main class="carte">
-      <p><a routerLink="/espace">← Mon espace</a></p>
-      <h1>Retirer vers le mobile money</h1>
+    <div class="wl-page">
+      <header>
+        <h1 class="wl-page-titre">Retirer vers le mobile money</h1>
+        <p class="wl-page-sous">Envoyez de l'argent de votre solde vers votre numéro mobile money.</p>
+      </header>
       @if (store.erreur(); as e) {
-        <p role="alert">{{ e }}</p>
+        <p-message severity="error" [text]="e" role="alert" />
       }
       @if (store.fait(); as f) {
-        <p role="status">Retrait de {{ f | number: '1.0-0' }} GNF lancé.</p>
+        <p-message severity="success" role="status" [text]="'Retrait de ' + (f | number: '1.0-0') + ' GNF lancé.'" />
       }
       @if (store.possibilites(); as p) {
         @if (!p.ouvert) {
-          <p>{{ p.raisonFermeture }}</p>
+          <p-message severity="warn" [text]="p.raisonFermeture ?? 'Le retrait est fermé pour le moment.'" />
         } @else {
-          @if (store.disponible() !== null) {
-            <p>Solde retirable : {{ store.disponible() | number: '1.0-0' }} GNF</p>
-          }
-          @if (p.resteDuMois?.reste != null) {
-            <p>Plafond restant ce mois-ci : {{ p.resteDuMois?.reste | number: '1.0-0' }} GNF</p>
-          }
-          @if (store.verification(); as v) {
-            <section>
-              <p>
-                {{ v.titulaire ?? 'Titulaire inconnu' }} · {{ v.nomCanal }} · {{ v.numero }}
+          <div class="wl-grille">
+            @if (store.disponible() !== null) {
+              <section class="wl-carte wl-carte-bleue">
+                <p class="wl-etiquette">Solde retirable</p>
+                <p class="wl-chiffre">{{ store.disponible() | number: '1.0-0' }} <small>GNF</small></p>
+              </section>
+            }
+            @if (p.resteDuMois?.reste != null) {
+              <section class="wl-carte">
+                <p class="wl-etiquette">Plafond restant ce mois-ci</p>
+                <p class="wl-chiffre">{{ p.resteDuMois?.reste | number: '1.0-0' }} <small>GNF</small></p>
+              </section>
+            }
+          </div>
+          <section class="wl-carte">
+            @if (store.verification(); as v) {
+              <h2 class="wl-carte-titre">Confirmer le retrait</h2>
+              <p><strong>{{ v.titulaire ?? 'Titulaire inconnu' }}</strong> · {{ v.nomCanal }} · {{ v.numero }}</p>
+              <p class="wl-doux">
+                Vous recevrez {{ v.montant | number: '1.0-0' }} GNF ; frais {{ v.frais | number: '1.0-0' }} GNF ;
+                débité {{ v.debite | number: '1.0-0' }} GNF.
               </p>
-              <p>
-                Vous recevrez {{ v.montant | number: '1.0-0' }} GNF ; frais
-                {{ v.frais | number: '1.0-0' }} GNF ; débité {{ v.debite | number: '1.0-0' }} GNF.
-              </p>
-              <form (submit)="confirmer($event, pin)">
-                <label>
-                  Code PIN
-                  <input #pin type="password" inputmode="numeric" maxlength="4"
-                         autocomplete="off" required />
+              <form class="wl-formulaire" style="margin-top: 1rem" (submit)="confirmer($event, pin)">
+                <label class="wl-champ">
+                  <span class="wl-label">Code PIN</span>
+                  <input pInputText #pin type="password" inputmode="numeric" maxlength="4" autocomplete="off" required />
                 </label>
-                <button type="submit" [disabled]="store.occupe()">Confirmer le retrait</button>
-                <button type="button" (click)="store.annuler()">Annuler</button>
+                <div class="wl-actions">
+                  <button pButton type="submit" label="Confirmer le retrait" [disabled]="store.occupe()"></button>
+                  <button pButton type="button" label="Annuler" severity="secondary" [outlined]="true" (click)="store.annuler()"></button>
+                </div>
               </form>
-            </section>
-          } @else {
-            <form (submit)="verifier($event, canal, numero, montant)">
-              <label>
-                Réseau
-                <select #canal required>
-                  @for (c of p.canaux; track c.code) {
-                    <option [value]="c.code">{{ c.nom }}</option>
-                  }
-                </select>
-              </label>
-              <label>
-                Numéro
-                <input #numero type="tel" inputmode="numeric" maxlength="20"
-                       [value]="p.numeroParDefaut ?? ''" required />
-              </label>
-              <label>
-                Montant (GNF, {{ p.montantMinimal | number: '1.0-0' }} au minimum)
-                <input #montant type="number" [min]="p.montantMinimal" step="1"
-                       inputmode="numeric" required />
-              </label>
-              <button type="submit" [disabled]="store.occupe()">Vérifier</button>
-            </form>
-          }
+            } @else {
+              <h2 class="wl-carte-titre">Nouveau retrait</h2>
+              <form class="wl-formulaire" (submit)="verifier($event, p.canaux[0]?.code ?? '', numero, montant)">
+                <div class="wl-deux">
+                  <div class="wl-champ">
+                    <span class="wl-label" id="lib-reseau">Réseau</span>
+                    <p-select [options]="p.canaux" optionLabel="nom" optionValue="code" name="canal"
+                              [ngModel]="canal || p.canaux[0]?.code" (ngModelChange)="canal = $event" ariaLabelledBy="lib-reseau" />
+                  </div>
+                  <label class="wl-champ">
+                    <span class="wl-label">Numéro</span>
+                    <input pInputText #numero type="tel" inputmode="numeric" maxlength="20" [value]="p.numeroParDefaut ?? ''" required />
+                  </label>
+                  <label class="wl-champ">
+                    <span class="wl-label">Montant (GNF, {{ p.montantMinimal | number: '1.0-0' }} au minimum)</span>
+                    <input pInputText #montant type="number" [min]="p.montantMinimal" step="1" inputmode="numeric" required />
+                  </label>
+                </div>
+                <div class="wl-actions"><button pButton type="submit" label="Vérifier" [disabled]="store.occupe()"></button></div>
+              </form>
+            }
+          </section>
         }
       }
-    </main>
+    </div>
   `,
 })
 export class RetraitPage implements OnInit {
   protected readonly store = inject(RetraitStore);
+  protected canal = '';
 
-  protected verifier(
-    e: Event,
-    canal: HTMLSelectElement,
-    numero: HTMLInputElement,
-    montant: HTMLInputElement,
-  ): void {
+  protected verifier(e: Event, canalParDefaut: string, numero: HTMLInputElement, montant: HTMLInputElement): void {
     e.preventDefault();
     void this.store.verifier({
-      canal: canal.value,
+      canal: this.canal || canalParDefaut,
       numero: numero.value.trim(),
       montant: Number(montant.value),
     });

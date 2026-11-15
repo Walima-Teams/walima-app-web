@@ -1,71 +1,82 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
+import { MessageModule } from 'primeng/message';
+import { ProgressBarModule } from 'primeng/progressbar';
+import { TagModule } from 'primeng/tag';
 import { EpargneStore } from '../application/epargne.store';
 
 @Component({
   selector: 'app-epargne-page',
-  imports: [DatePipe, DecimalPipe, RouterLink],
+  imports: [DatePipe, DecimalPipe, ButtonModule, InputTextModule, MessageModule, ProgressBarModule, TagModule],
   template: `
-    <main class="carte">
-      <p><a routerLink="/espace">← Mon espace</a></p>
-      <h1>Mon épargne</h1>
+    <div class="wl-page">
+      <header>
+        <h1 class="wl-page-titre">Mon épargne</h1>
+        <p class="wl-page-sous">Vos objectifs d'épargne et vos dépôts.</p>
+      </header>
       @if (store.erreur(); as e) {
-        <p role="alert">{{ e }}</p>
+        <p-message severity="error" [text]="e" role="alert" />
       }
       @if (store.objectifs().length === 0 && !store.occupe() && !store.erreur()) {
-        <p>Vous n'avez encore aucun objectif d'épargne.</p>
+        <p class="wl-vide">Vous n'avez encore aucun objectif d'épargne.</p>
       }
-      @for (o of store.objectifs(); track o.id) {
-        <section>
-          <h2>{{ o.name }}</h2>
-          @if (o.currentAmount !== null) {
-            <p>
-              {{ o.currentAmount | number: '1.0-0' }} GNF
+      <div class="wl-grille">
+        @for (o of store.objectifs(); track o.id) {
+          <section class="wl-carte wl-carte-survol wl-anim-z">
+            <div class="wl-ligne">
+              <h2 class="wl-carte-titre" style="margin: 0">{{ o.name }}</h2>
+              @if (o.status === 'active') { <p-tag value="En cours" severity="info" /> } @else { <p-tag [value]="o.status" severity="secondary" /> }
+            </div>
+            @if (o.currentAmount !== null) {
+              <p class="wl-chiffre">{{ o.currentAmount | number: '1.0-0' }} <small>GNF</small></p>
               @if (o.targetAmount > 0) {
-                sur {{ o.targetAmount | number: '1.0-0' }} GNF
+                <p-progressbar [value]="pourcentage(o.currentAmount, o.targetAmount)" [showValue]="false" styleClass="wl-barre" />
+                <p class="wl-doux">sur {{ o.targetAmount | number: '1.0-0' }} GNF ({{ pourcentage(o.currentAmount, o.targetAmount) }} %)</p>
               }
-            </p>
-          }
-          @if (o.targetDate) {
-            <p>À récupérer le {{ o.targetDate | date: 'dd/MM/yyyy' }}</p>
-          }
-          @if (o.status === 'active') {
-            <form (submit)="deposer($event, o.id, montant)">
-              <label>
-                Montant à déposer (GNF)
-                <input #montant type="number" min="500" step="1" inputmode="numeric" required />
-              </label>
-              <button type="submit" [disabled]="store.depotEnCours() !== null">
-                {{ store.depotEnCours() === o.id ? 'Dépôt…' : 'Déposer' }}
-              </button>
-            </form>
-          }
-          @if (store.depots()[o.id]; as d) {
-            <p role="status">Dépôt de {{ d | number: '1.0-0' }} GNF enregistré.</p>
-          }
-        </section>
-      }
+            }
+            @if (o.targetDate) {
+              <p class="wl-doux">À récupérer le {{ o.targetDate | date: 'dd/MM/yyyy' }}</p>
+            }
+            @if (o.status === 'active') {
+              <form class="wl-formulaire" style="margin-top: 1rem" (submit)="deposer($event, o.id, montant)">
+                <label class="wl-champ">
+                  <span class="wl-label">Montant à déposer (GNF)</span>
+                  <input pInputText #montant type="number" min="500" step="1" inputmode="numeric" required />
+                </label>
+                <button pButton type="submit" [disabled]="store.depotEnCours() !== null"
+                        [label]="store.depotEnCours() === o.id ? 'Dépôt…' : 'Déposer'"></button>
+              </form>
+            }
+            @if (store.depots()[o.id]; as d) {
+              <p-message severity="success" role="status" [text]="'Dépôt de ' + (d | number: '1.0-0') + ' GNF enregistré.'" />
+            }
+          </section>
+        }
+      </div>
 
-      <h2>Nouvel objectif</h2>
-      <form (submit)="creer($event, nom, objectif, versement, date)">
-        <label>Nom <input #nom type="text" minlength="2" maxlength="80" required /></label>
-        <label>
-          Objectif (GNF)
-          <input #objectif type="number" min="0" step="1" inputmode="numeric" required />
-        </label>
-        <label>
-          Versement par mois (GNF)
-          <input #versement type="number" min="500" step="1" inputmode="numeric" required />
-        </label>
-        <label>Date de récupération <input #date type="date" required /></label>
-        <button type="submit" [disabled]="store.occupe()">Créer l'objectif</button>
-      </form>
-    </main>
+      <section class="wl-carte">
+        <h2 class="wl-carte-titre">Nouvel objectif</h2>
+        <form class="wl-formulaire" (submit)="creer($event, nom, objectif, versement, date)">
+          <div class="wl-deux">
+            <label class="wl-champ"><span class="wl-label">Nom</span><input pInputText #nom type="text" minlength="2" maxlength="80" required /></label>
+            <label class="wl-champ"><span class="wl-label">Objectif (GNF)</span><input pInputText #objectif type="number" min="0" step="1" inputmode="numeric" required /></label>
+            <label class="wl-champ"><span class="wl-label">Versement par mois (GNF)</span><input pInputText #versement type="number" min="500" step="1" inputmode="numeric" required /></label>
+            <label class="wl-champ"><span class="wl-label">Date de récupération</span><input pInputText #date type="date" required /></label>
+          </div>
+          <div class="wl-actions"><button pButton type="submit" label="Créer l'objectif" [disabled]="store.occupe()"></button></div>
+        </form>
+      </section>
+    </div>
   `,
 })
 export class EpargnePage implements OnInit {
   protected readonly store = inject(EpargneStore);
+
+  protected pourcentage(actuel: number, cible: number): number {
+    return cible > 0 ? Math.min(100, Math.round((actuel / cible) * 100)) : 0;
+  }
 
   protected deposer(e: Event, planId: string, montant: HTMLInputElement): void {
     e.preventDefault();

@@ -139,9 +139,8 @@ blanc et fond `#F4F6FB`, pied de page bleu nuit. Ne pas ajouter de lien dans la 
 **Décision : les pages d'administration utilisent les composants PrimeNG** (tableaux, formulaires, boîtes de dialogue,
 menus, sélecteurs de date, notifications…). On ne recode pas ce que PrimeNG fournit.
 
-- État actuel : PrimeNG n'est **pas encore installé** dans `walima_web`. La première tâche qui en a besoin installe
-  `primeng` (version compatible avec Angular 21), ses icônes et `@primeuix/themes`, et configure le thème **une seule fois**
-  (`providePrimeNG` dans `app.config.ts`).
+- État actuel : PrimeNG 21 est installé (avec `@angular/cdk` et `@primeuix/themes`). Le thème est dans `src/app/core/theme/walima-theme.ts` (préréglage Aura recoloré) et branché par `providePrimeNG` dans `app.config.ts`. **Ne pas le dupliquer : l'étendre.**
+- **Modèle d'écran à copier** : le compte utilisateur, `src/app/features/espace/presentation/` (coque `espace-coque.ts` : menu latéral bleu nuit + barre du haut + barre d'onglets mobile ; accueil `espace-page.ts` ; icônes `esp-icone.ts`) et les pages `portefeuille`, `tontines`, `epargne`, `retrait`, `commerce`, `catalogue`, `fidelite`, `mesures-organisation`. Une page = `<div class="wl-page">` + `h1.wl-page-titre` + cartes `wl-carte` ; formulaires en `label.wl-champ` + `pInputText` / `p-select` ; boutons `pButton` ; retours `p-message` ; listes `p-table` ; états `p-tag`. L'administration générale réutilise la même coque en changeant le menu. Une nouvelle entrée de menu = une ligne dans `espace-coque.ts` + une icône dans `esp-icone.ts`.
 - **Le thème PrimeNG doit reprendre cette charte, pas l'inverse** : préréglage basé sur Aura, couleur primaire = palette
   bleue (`--wl-bleu` en 500/600, `--wl-bleu-vif`, `--wl-nuit` en 900), surfaces claires `--wl-fond` / `--wl-surface`,
   rayon `0.5rem` pour les champs et boutons, police Inter, focus `--wl-focus`. Mode sombre branché sur

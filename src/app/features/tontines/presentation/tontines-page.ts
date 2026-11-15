@@ -1,84 +1,91 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
+import { MessageModule } from 'primeng/message';
+import { SelectModule } from 'primeng/select';
+import { TagModule } from 'primeng/tag';
 import { TontinesStore } from '../application/tontines.store';
 
 @Component({
   selector: 'app-tontines-page',
-  imports: [DatePipe, DecimalPipe, RouterLink],
+  imports: [DatePipe, DecimalPipe, FormsModule, ButtonModule, InputTextModule, MessageModule, SelectModule, TagModule],
   template: `
-    <main class="carte">
-      <p><a routerLink="/espace">← Mon espace</a></p>
-      <h1>Mes tontines</h1>
+    <div class="wl-page">
+      <header>
+        <h1 class="wl-page-titre">Mes tontines</h1>
+        <p class="wl-page-sous">Cotisez avec votre groupe et créez de nouvelles tontines.</p>
+      </header>
       @if (store.erreur(); as e) {
-        <p role="alert">{{ e }}</p>
+        <p-message severity="error" [text]="e" role="alert" />
       }
       @if (store.lignes().length === 0 && !store.occupe() && !store.erreur()) {
-        <p>Vous n'êtes dans aucune tontine.</p>
+        <p class="wl-vide">Vous n'êtes dans aucune tontine.</p>
       }
-      @for (t of store.lignes(); track t.id) {
-        <section>
-          <h2>{{ t.nom }}</h2>
-          <p>{{ t.montant | number: '1.0-0' }} GNF, {{ t.frequence }}</p>
-          @if (t.tour !== null) {
-            <p>
-              Tour {{ t.tour }}{{ t.termine ? ' (versé)' : ' en cours' }}
-              @if (t.beneficiaire) {
-                — reçoit : {{ t.beneficiaire }}
-              }
-            </p>
-          }
-          @if (t.due; as d) {
-            <p>
-              <strong>À cotiser : {{ d.montant | number: '1.0-0' }} GNF</strong>
-              @if (d.echeance) {
-                avant le {{ d.echeance | date: 'dd/MM/yyyy' }}
-              }
-            </p>
-            <form (submit)="cotiser($event, t.id, pin)">
-              <label>
-                Code PIN
-                <input #pin type="password" inputmode="numeric" maxlength="4"
-                       autocomplete="current-password" required />
-              </label>
-              <button type="submit" [disabled]="store.cotisationEnCours() !== null">
-                {{ store.cotisationEnCours() === t.id ? 'Paiement…' : 'Cotiser' }}
-              </button>
-            </form>
-          }
-          @if (store.recus()[t.id]; as r) {
-            <p role="status">
-              Cotisation réglée : {{ r.amountDebited | number: '1.0-0' }} GNF débités (tour
-              {{ r.cycleNumber }}).
-            </p>
-          }
-        </section>
-      }
+      <div class="wl-grille">
+        @for (t of store.lignes(); track t.id) {
+          <section class="wl-carte wl-carte-survol wl-anim-z">
+            <div class="wl-ligne">
+              <h2 class="wl-carte-titre" style="margin: 0">{{ t.nom }}</h2>
+              @if (t.due) { <p-tag value="À cotiser" severity="warn" /> } @else { <p-tag value="À jour" severity="success" /> }
+            </div>
+            <p class="wl-doux">{{ t.montant | number: '1.0-0' }} GNF, {{ t.frequence }}</p>
+            @if (t.tour !== null) {
+              <p class="wl-doux">
+                Tour {{ t.tour }}{{ t.termine ? ' (versé)' : ' en cours' }}
+                @if (t.beneficiaire) { — reçoit : {{ t.beneficiaire }} }
+              </p>
+            }
+            @if (t.due; as d) {
+              <p style="margin: 1rem 0 .5rem">
+                <strong>À cotiser : {{ d.montant | number: '1.0-0' }} GNF</strong>
+                @if (d.echeance) { <span class="wl-doux"> avant le {{ d.echeance | date: 'dd/MM/yyyy' }}</span> }
+              </p>
+              <form class="wl-formulaire" (submit)="cotiser($event, t.id, pin)">
+                <label class="wl-champ">
+                  <span class="wl-label">Code PIN</span>
+                  <input pInputText #pin type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" required />
+                </label>
+                <button pButton type="submit" [disabled]="store.cotisationEnCours() !== null"
+                        [label]="store.cotisationEnCours() === t.id ? 'Paiement…' : 'Cotiser'"></button>
+              </form>
+            }
+            @if (store.recus()[t.id]; as r) {
+              <p-message severity="success" role="status" styleClass="wl-doux"
+                [text]="'Cotisation réglée : ' + (r.amountDebited | number: '1.0-0') + ' GNF débités (tour ' + r.cycleNumber + ').'" />
+            }
+          </section>
+        }
+      </div>
 
-      <h2>Créer un groupe</h2>
-      <form (submit)="creer($event, nom, montant, frequence, min, max)">
-        <label>Nom <input #nom type="text" minlength="2" maxlength="80" required /></label>
-        <label>
-          Cotisation (GNF)
-          <input #montant type="number" min="500" step="1" inputmode="numeric" required />
-        </label>
-        <label>
-          Fréquence
-          <select #frequence>
-            <option value="mensuelle">Chaque mois</option>
-            <option value="hebdomadaire">Chaque semaine</option>
-            <option value="quotidienne">Chaque jour</option>
-          </select>
-        </label>
-        <label>Membres minimum <input #min type="number" min="2" value="2" required /></label>
-        <label>Membres maximum <input #max type="number" min="2" value="10" required /></label>
-        <button type="submit" [disabled]="store.occupe()">Créer le groupe</button>
-      </form>
-    </main>
+      <section class="wl-carte">
+        <h2 class="wl-carte-titre">Créer un groupe</h2>
+        <form class="wl-formulaire" (submit)="creer($event, nom, montant, min, max)">
+          <div class="wl-deux">
+            <label class="wl-champ"><span class="wl-label">Nom</span><input pInputText #nom type="text" minlength="2" maxlength="80" required /></label>
+            <label class="wl-champ"><span class="wl-label">Cotisation (GNF)</span><input pInputText #montant type="number" min="500" step="1" inputmode="numeric" required /></label>
+            <div class="wl-champ">
+              <span class="wl-label" id="lib-frequence">Fréquence</span>
+              <p-select [options]="frequences" optionLabel="libelle" optionValue="valeur" [(ngModel)]="frequence" name="frequence" ariaLabelledBy="lib-frequence" />
+            </div>
+            <label class="wl-champ"><span class="wl-label">Membres minimum</span><input pInputText #min type="number" min="2" value="2" required /></label>
+            <label class="wl-champ"><span class="wl-label">Membres maximum</span><input pInputText #max type="number" min="2" value="10" required /></label>
+          </div>
+          <div class="wl-actions"><button pButton type="submit" label="Créer le groupe" [disabled]="store.occupe()"></button></div>
+        </form>
+      </section>
+    </div>
   `,
 })
 export class TontinesPage implements OnInit {
   protected readonly store = inject(TontinesStore);
+  protected readonly frequences = [
+    { valeur: 'mensuelle', libelle: 'Chaque mois' },
+    { valeur: 'hebdomadaire', libelle: 'Chaque semaine' },
+    { valeur: 'quotidienne', libelle: 'Chaque jour' },
+  ];
+  protected frequence = 'mensuelle';
 
   protected cotiser(e: Event, groupId: string, pin: HTMLInputElement): void {
     e.preventDefault();
@@ -89,7 +96,6 @@ export class TontinesPage implements OnInit {
     e: Event,
     nom: HTMLInputElement,
     montant: HTMLInputElement,
-    frequence: HTMLSelectElement,
     min: HTMLInputElement,
     max: HTMLInputElement,
   ): void {
@@ -98,7 +104,7 @@ export class TontinesPage implements OnInit {
       .creer({
         name: nom.value.trim(),
         amount: Number(montant.value),
-        frequency: frequence.value,
+        frequency: this.frequence,
         minMembers: Number(min.value),
         maxMembers: Number(max.value),
       })
