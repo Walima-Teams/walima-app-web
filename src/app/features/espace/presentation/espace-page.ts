@@ -22,6 +22,7 @@ import { RetraitStore } from '../../retrait/application/retrait.store';
         <h2>Mon commerce</h2>
         <p><a routerLink="/espace/commerce">Mon profil et ma photo</a></p>
         <p><a routerLink="/espace/catalogue">Mon catalogue</a></p>
+        <p><a routerLink="/espace/fidelite">Ma carte de fidélité</a></p>
       } @else {
         <p><a routerLink="/espace/devenir-marchand">Mon commerce</a></p>
       }

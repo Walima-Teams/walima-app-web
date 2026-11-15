@@ -66,6 +66,12 @@ export const routes: Routes = [
       import('./features/catalogue/presentation/catalogue-page').then((m) => m.CataloguePage),
   },
   {
+    path: 'espace/fidelite',
+    canActivate: [marchandGuard],
+    loadComponent: () =>
+      import('./features/fidelite/presentation/fidelite-page').then((m) => m.FidelitePage),
+  },
+  {
     // Lien partagé par le marchand : public, hors garde de connexion.
     path: 'c/:id',
     loadComponent: () =>
