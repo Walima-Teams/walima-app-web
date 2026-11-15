@@ -1,9 +1,10 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { VitrineAProposSections } from './vitrine-apropos-sections';
 import { VitrineBandeau } from './vitrine-bandeau';
 import { CONTACT, LIEN_TELECHARGEMENT } from './vitrine-contact';
 
-// Pages « À propos » (copie du gabarit NovaClair, image 8) et « Contact » (même section de contact).
+// Pages « À propos » (copie du gabarit NovaClair, image 8) et « Contact » (section de contact du même gabarit,
 // Palette du logo Walima. Photos : public/photos (Pexels, libres de droits).
 const STYLES_COMMUNS = `
   :host { display: block; --nuit: #16306b; --bleu: #1b44bc; --or: #f0a030; --doux: #4a5a85; color: var(--nuit); background: linear-gradient(#fff, #f6f8fc); }
@@ -66,7 +67,7 @@ const FORMULAIRE = `
 
 @Component({
   selector: 'app-vitrine-a-propos',
-  imports: [RouterLink],
+  imports: [RouterLink, VitrineAProposSections],
   styles: `
     ${STYLES_COMMUNS}
     .hero { display: grid; align-content: center; min-height: 28rem; padding: 4rem 0; color: #fff; background: linear-gradient(90deg, rgb(27 68 188 / .95) 0%, rgb(22 48 107 / .8) 38%, rgb(22 48 107 / .15) 68%), url('/photos/apropos-hero.jpg') center 40% / cover no-repeat, var(--nuit); }
@@ -161,30 +162,17 @@ const FORMULAIRE = `
       </div>
     </section>
 
-    <section class="section contact">
-      <div class="v-wrap duo">
-        <div class="v-anim-g">${FORMULAIRE}</div>
-        <img class="photo v-anim-r" src="photos/contact.jpg" alt="" loading="lazy" />
-      </div>
-    </section>
+    <app-vitrine-apropos-sections />
   `,
 })
 export class VitrineAPropos {
   protected readonly telechargement = LIEN_TELECHARGEMENT;
-  protected readonly contact = CONTACT;
   protected readonly services = [
     { photo: 'photos/apropos-tontines.jpg', titre: 'Tontines et épargne', texte: 'Cotisez ensemble : chaque versement est suivi.' },
     { photo: 'photos/apropos-associations.jpg', titre: 'Associations et ONG', texte: 'Une caisse commune et des comptes que tous peuvent lire.' },
     { photo: 'photos/apropos-qr.jpg', titre: 'Paiement QR', texte: 'Payez et encaissez sans espèces, en francs guinéens.' },
   ];
 
-  // shortcut: pas de point d'envoi côté serveur, le formulaire ouvre le client e-mail de l'utilisateur ; à remplacer par une route du back si besoin.
-  protected envoyer(e: Event, nom: string, email: string, message: string): void {
-    e.preventDefault();
-    if (!this.contact.email) return;
-    const corps = `${message}\n\n${nom} (${email})`;
-    window.location.href = `mailto:${this.contact.email}?subject=${encodeURIComponent('Message depuis le site Walima')}&body=${encodeURIComponent(corps)}`;
-  }
 }
 
 @Component({

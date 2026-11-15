@@ -182,7 +182,7 @@ import { CONTACT, LIEN_TELECHARGEMENT } from './vitrine-contact';
                 </div>
               }
             </div>
-            <a routerLink="/" fragment="tarifs">Tarifs</a>
+            <a routerLink="/tarifs" routerLinkActive="actif">Tarifs</a>
             <a routerLink="/contact" routerLinkActive="actif">Contact</a>
           </nav>
 
@@ -204,7 +204,7 @@ import { CONTACT, LIEN_TELECHARGEMENT } from './vitrine-contact';
               <a routerLink="/" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="actif">Accueil</a>
               <a routerLink="/a-propos" routerLinkActive="actif">À propos</a>
               <a routerLink="/services" routerLinkActive="actif">Services</a>
-              <a routerLink="/" fragment="tarifs">Tarifs</a>
+              <a routerLink="/tarifs" routerLinkActive="actif">Tarifs</a>
               <a routerLink="/contact" routerLinkActive="actif">Contact</a>
               <a routerLink="/connexion">Se connecter</a>
               <a [href]="telechargement">Télécharger l'application</a>
@@ -241,7 +241,8 @@ import { CONTACT, LIEN_TELECHARGEMENT } from './vitrine-contact';
               <a routerLink="/">Accueil</a>
               <a routerLink="/a-propos">À propos</a>
               <a routerLink="/services">Services</a>
-              <a routerLink="/" fragment="tarifs">Tarifs</a>
+              <a routerLink="/tarifs" routerLinkActive="actif">Tarifs</a>
+              <a routerLink="/faq">FAQ</a>
               <a routerLink="/contact">Contact</a>
             </div>
             <div class="col v-anim">
@@ -278,7 +279,7 @@ import { CONTACT, LIEN_TELECHARGEMENT } from './vitrine-contact';
       <nav class="v-bas" aria-label="Navigation du bas">
         <a routerLink="/" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="actif"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 9-8 9 8M5 10v10h14V10" /></svg>Accueil</a>
         <a routerLink="/services" routerLinkActive="actif"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg>Services</a>
-        <a routerLink="/" fragment="tarifs"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8L3 12z" /><circle cx="7.5" cy="8.5" r="1.2" /></svg>Tarifs</a>
+        <a routerLink="/tarifs" routerLinkActive="actif"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8L3 12z" /><circle cx="7.5" cy="8.5" r="1.2" /></svg>Tarifs</a>
         <a routerLink="/a-propos" routerLinkActive="actif"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.5" /></svg>À propos</a>
         <a routerLink="/contact" routerLinkActive="actif"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>Contact</a>
       </nav>

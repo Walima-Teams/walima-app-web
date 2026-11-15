@@ -6,6 +6,14 @@ import { marchandGuard } from './features/commerce/application/marchand.guard';
 export const routes: Routes = [
   { path: 'connexion', component: Connexion },
   {
+    path: 'inscription',
+    loadComponent: () => import('./core/auth/inscription').then((m) => m.Inscription),
+  },
+  {
+    path: 'mot-de-passe-oublie',
+    loadComponent: () => import('./core/auth/mot-de-passe-oublie').then((m) => m.MotDePasseOublie),
+  },
+  {
     path: 'espace',
     canActivate: [utilisateurGuard],
     loadComponent: () =>
@@ -93,6 +101,16 @@ export const routes: Routes = [
         path: 'a-propos',
         loadComponent: () =>
           import('./features/vitrine/presentation/vitrine-pages-info').then((m) => m.VitrineAPropos),
+      },
+      {
+        path: 'tarifs',
+        loadComponent: () =>
+          import('./features/vitrine/presentation/vitrine-tarifs').then((m) => m.VitrineTarifs),
+      },
+      {
+        path: 'faq',
+        loadComponent: () =>
+          import('./features/vitrine/presentation/vitrine-faq').then((m) => m.VitrineFaq),
       },
       {
         path: 'contact',

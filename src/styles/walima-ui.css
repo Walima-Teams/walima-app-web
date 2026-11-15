@@ -1,0 +1,102 @@
+/* Walima UI : jetons et composants communs du web (vitrine, espace utilisateur, administration).
+   Référence : docs/CHARTE-GRAPHIQUE.md. Tout est préfixé « wl- » ; ne rien surcharger ailleurs.
+   Valeurs prises sur le site vitrine, qui fait foi. */
+
+:root {
+  /* Couleurs de marque */
+  --wl-nuit: #16306b;
+  --wl-bleu: #1b44bc;
+  --wl-bleu-vif: #4f7bff;
+  --wl-bleu-pale: #9db6ff;
+  --wl-or: #f0a030; /* accent : boutons d'action, pastilles, halos ; jamais en grand aplat de texte */
+  --wl-or-clair: #f6b34f;
+  /* Surfaces et textes */
+  --wl-fond: #f4f6fb;
+  --wl-fond-2: #eef2fb;
+  --wl-surface: #fff;
+  --wl-texte: #16306b;
+  --wl-texte-doux: #4a5a85;
+  --wl-discret: #6b7a9e;
+  --wl-bordure: #dde3ef;
+  /* États */
+  --wl-ok: #166534; --wl-ok-fond: #dcfce7;
+  --wl-attention: #8a5a00; --wl-attention-fond: #fdf1da;
+  --wl-danger: #b42318; --wl-danger-fond: #fde8e6;
+  /* Dégradés */
+  --wl-degrade-bouton: linear-gradient(135deg, #4f7bff, #1b44bc);
+  --wl-degrade-bandeau: linear-gradient(135deg, #16306b 0%, #1b44bc 55%, #4f7bff);
+  --wl-degrade-chiffres: linear-gradient(120deg, #1b44bc, #4f7bff 70%, #7fa0ff);
+  /* Formes */
+  --wl-rayon-champ: .5rem;
+  --wl-rayon-carte: 1.25rem;
+  --wl-ombre-carte: 0 10px 30px rgb(22 48 107 / .12);
+  --wl-ombre-survol: 0 18px 36px rgb(22 48 107 / .18);
+  --wl-focus: 0 0 0 3px rgb(27 68 188 / .16);
+  --wl-police: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+/* Thème sombre (administration) : mêmes noms, valeurs adaptées */
+:root[data-theme='sombre'] {
+  --wl-fond: #0f1b3d; --wl-fond-2: #0b1633;
+  --wl-surface: #16254f;
+  --wl-texte: #e6ecfb; --wl-texte-doux: #b4c0e0; --wl-discret: #8d9bc4;
+  --wl-bordure: #2b3b6e;
+  --wl-ombre-carte: 0 10px 30px rgb(0 0 0 / .35);
+  --wl-ombre-survol: 0 18px 36px rgb(0 0 0 / .45);
+}
+
+/* Mouvements : noms réservés, durées courtes (.2 à .35 s au survol, .6 s à l'entrée) */
+@keyframes wl-monte { from { opacity: 0; transform: translateY(1.75rem); } to { opacity: 1; transform: none; } }
+@keyframes wl-gauche { from { opacity: 0; transform: translateX(-3.5rem); } to { opacity: 1; transform: none; } }
+@keyframes wl-droite { from { opacity: 0; transform: translateX(3.5rem); } to { opacity: 1; transform: none; } }
+@keyframes wl-zoom { from { opacity: 0; transform: scale(.86); } to { opacity: 1; transform: none; } }
+@keyframes wl-bascule { from { opacity: 0; transform: perspective(900px) rotateX(38deg) translateY(2.5rem); } to { opacity: 1; transform: none; } }
+@keyframes wl-flotte { from { transform: translateY(0); } to { transform: translateY(-.9rem); } }
+
+/* Boutons : .wl-btn (principal bleu), .wl-btn-or (action forte), .wl-btn-vide (secondaire), .wl-btn-danger */
+.wl-btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; padding: .8rem 1.4rem; font: inherit; font-size: .9375rem; font-weight: 600; line-height: 1.2; color: #fff; text-decoration: none; background: var(--wl-bleu); border: 0; border-radius: var(--wl-rayon-champ); cursor: pointer; }
+.wl-btn:disabled { opacity: .6; cursor: progress; }
+.wl-btn-or { color: var(--wl-nuit); background: var(--wl-or); }
+.wl-btn-vide { color: var(--wl-texte); background: transparent; border: 1px solid var(--wl-bordure); }
+.wl-btn-danger { background: var(--wl-danger); }
+.wl-btn-pilule { border-radius: 999px; }
+
+/* Champs de formulaire : <label class="wl-champ"><span class="wl-label">…</span><input class="wl-saisie"></label> */
+.wl-champ { display: grid; gap: .4rem; }
+.wl-label { font-size: .8125rem; font-weight: 600; color: var(--wl-texte); }
+.wl-saisie { width: 100%; box-sizing: border-box; padding: .8rem .95rem; font: inherit; font-size: .875rem; color: var(--wl-texte); background: var(--wl-surface); border: 1px solid var(--wl-bordure); border-radius: var(--wl-rayon-champ); }
+.wl-saisie::placeholder { color: #8a97b8; }
+.wl-saisie:focus { outline: 0; border-color: var(--wl-bleu); box-shadow: var(--wl-focus); }
+.wl-aide { font-size: .75rem; color: var(--wl-discret); }
+.wl-erreur { padding: .7rem .9rem; font-size: .8125rem; color: var(--wl-danger); background: var(--wl-danger-fond); border-radius: var(--wl-rayon-champ); }
+.wl-succes { padding: .7rem .9rem; font-size: .8125rem; color: var(--wl-ok); background: var(--wl-ok-fond); border-radius: var(--wl-rayon-champ); }
+
+/* Cartes, pastilles d'état, tableaux */
+.wl-carte { padding: 1.5rem; background: var(--wl-surface); border-radius: var(--wl-rayon-carte); box-shadow: var(--wl-ombre-carte); }
+.wl-carte-bleue { color: #fff; background: var(--wl-degrade-bandeau); }
+.wl-badge { display: inline-block; padding: .25rem .7rem; font-size: .75rem; font-weight: 700; color: var(--wl-bleu); background: rgb(27 68 188 / .08); border: 1px solid rgb(27 68 188 / .2); border-radius: 999px; }
+.wl-badge-ok { color: var(--wl-ok); background: var(--wl-ok-fond); border-color: transparent; }
+.wl-badge-attention { color: var(--wl-attention); background: var(--wl-attention-fond); border-color: transparent; }
+.wl-badge-danger { color: var(--wl-danger); background: var(--wl-danger-fond); border-color: transparent; }
+.wl-tableau { width: 100%; border-collapse: collapse; font-size: .875rem; color: var(--wl-texte); }
+.wl-tableau th { padding: .75rem .6rem; font-size: .75rem; font-weight: 700; text-align: left; text-transform: uppercase; letter-spacing: .04em; color: var(--wl-texte-doux); border-bottom: 2px solid var(--wl-bordure); }
+.wl-tableau td { padding: .85rem .6rem; border-bottom: 1px solid var(--wl-bordure); }
+.wl-tableau tbody tr:hover { background: rgb(27 68 188 / .05); }
+
+/* Survols et entrées, coupés si l'utilisateur réduit les animations */
+@media (prefers-reduced-motion: no-preference) {
+  .wl-btn, .wl-carte, .wl-saisie { transition: transform .2s ease, box-shadow .25s ease, background-color .2s ease, border-color .2s ease; }
+  .wl-btn:not(:disabled):hover { transform: translateY(-2px); background: var(--wl-nuit); box-shadow: 0 10px 22px rgb(27 68 188 / .35); }
+  .wl-btn-or:not(:disabled):hover { background: var(--wl-or-clair); color: var(--wl-nuit); box-shadow: 0 10px 22px rgb(240 160 48 / .4); }
+  .wl-btn-vide:not(:disabled):hover { background: rgb(27 68 188 / .06); box-shadow: none; color: var(--wl-texte); }
+  .wl-carte-survol:hover { transform: translateY(-8px); box-shadow: var(--wl-ombre-survol); }
+  .wl-entree { animation: wl-monte .6s ease backwards; }
+  @supports (animation-timeline: view()) {
+    .wl-anim, .wl-anim-g, .wl-anim-d, .wl-anim-z, .wl-anim-t { animation-timing-function: linear; animation-fill-mode: backwards; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+    .wl-anim { animation-name: wl-monte; }
+    .wl-anim-g { animation-name: wl-gauche; }
+    .wl-anim-d { animation-name: wl-droite; }
+    .wl-anim-z { animation-name: wl-zoom; }
+    .wl-anim-t { animation-name: wl-bascule; }
+  }
+}

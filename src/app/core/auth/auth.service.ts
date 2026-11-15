@@ -27,6 +27,16 @@ interface Jetons {
 
 export type ResultatConnexion = 'ok' | 'code';
 
+export interface DonneesInscription {
+  firstName: string;
+  lastName: string;
+  phoneNumber: string; // format +224XXXXXXXXX
+  email?: string;
+  password: string; // code secret à 4 chiffres
+  confirmPassword: string;
+  otpCode?: string; // code SMS à 6 chiffres, quand le serveur l'exige
+}
+
 const CLE_ACCES = 'walima_acces';
 const CLE_RENOUVELLEMENT = 'walima_renouvellement';
 
@@ -83,6 +93,38 @@ export class AuthService {
     await this.chargerMoi();
   }
 
+  /** Envoie le code SMS qui prouve le numéro ; false si le serveur ne l'exige pas. */
+  async demanderCodeInscription(phoneNumber: string): Promise<boolean> {
+    const r = await firstValueFrom(
+      this.http.post<Enveloppe<{ required: boolean }>>(`${API}/auth/register/otp`, { phoneNumber }),
+    );
+    return r.data?.required === true;
+  }
+
+  /** Crée le compte puis ouvre la session. */
+  async inscrire(donnees: DonneesInscription): Promise<void> {
+    const r = await firstValueFrom(this.http.post<Enveloppe<Jetons>>(`${API}/auth/register`, donnees));
+    this.garder(r.data);
+    await this.chargerMoi();
+  }
+
+  /** Étape 1 de « code secret oublié » : le serveur envoie un code par SMS ou par e-mail. */
+  async demanderReinitialisation(emailOrPhone: string): Promise<{ resetToken: string; deliveryMethod: 'email' | 'sms' }> {
+    const r = await firstValueFrom(
+      this.http.post<Enveloppe<{ resetToken: string; deliveryMethod: 'email' | 'sms' }>>(
+        `${API}/auth/forgot-password`,
+        { emailOrPhone },
+      ),
+    );
+    return r.data;
+  }
+
+  /** Étape 2 : le code reçu et le nouveau code secret. */
+  async reinitialiser(resetToken: string, code: string, newPassword: string): Promise<void> {
+    await firstValueFrom(
+      this.http.post<Enveloppe<unknown>>(`${API}/auth/reset-password`, { resetToken, code, newPassword }),
+    );
+  }
   /** Relit le profil ; sans jeton valide, la session est fermée. */
   async chargerMoi(): Promise<Utilisateur | null> {
     if (!this.accessToken) return null;

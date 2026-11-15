@@ -1,3 +1,5 @@
+@import './styles/walima-ui.css';
+
 /* Charte Walima (docs/marque/charte.html) : bleu nuit #16306B, bleu #1B44BC,
    orange #F0A030 réservé à l'arc du logo. */
 :root {

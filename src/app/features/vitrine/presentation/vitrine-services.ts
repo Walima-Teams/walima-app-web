@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { VitrineBandeau } from './vitrine-bandeau';
+import { VitrineFonctions } from './vitrine-fonctions';
 
 interface Service { id: string; titre: string; texte: string }
 
@@ -8,9 +9,9 @@ interface Service { id: string; titre: string; texte: string }
 // Contenu tiré des règles métier de Walima. Photos : public/photos (Pexels, libres de droits).
 @Component({
   selector: 'app-vitrine-services',
-  imports: [RouterLink, VitrineBandeau],
+  imports: [RouterLink, VitrineBandeau, VitrineFonctions],
   styles: `
-    :host { display: block; --nuit: #16306b; --bleu: #1b44bc; color: #16306b; padding-bottom: 5rem; }
+    :host { display: block; --nuit: #16306b; --bleu: #1b44bc; color: #16306b; }
     h2, h3, p { margin: 0; color: inherit; }
     .titre-m { font-family: 'Montserrat', 'Inter', sans-serif; font-weight: 800; }
 
@@ -33,7 +34,7 @@ interface Service { id: string; titre: string; texte: string }
     .num p { font-size: .75rem; line-height: 1.7; max-width: 16rem; }
 
     /* Services phares */
-    .phares { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6rem; }
+    .phares { margin-bottom: 4.5rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6rem; }
     .image { position: relative; height: 13.5rem; overflow: hidden; }
     .image img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s ease; }
     .etiquette { position: absolute; left: 0; bottom: 1.1rem; display: inline-flex; align-items: center; background: var(--nuit); color: #fff; border-left: 4px solid var(--bleu); padding: .7rem 2rem .7rem .9rem; font-size: .9375rem; font-weight: 700; clip-path: polygon(0 0, calc(100% - 1rem) 0, 100% 50%, calc(100% - 1rem) 100%, 0 100%); }
@@ -103,6 +104,7 @@ interface Service { id: string; titre: string; texte: string }
         }
       </div>
     </div>
+    <app-vitrine-fonctions />
   `,
 })
 export class VitrineServices {

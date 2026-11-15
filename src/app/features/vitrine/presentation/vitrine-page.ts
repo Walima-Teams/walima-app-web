@@ -5,13 +5,15 @@ import { firstValueFrom } from 'rxjs';
 import { messageDErreur } from '../../../shared/message-erreur';
 import { LigneGrille, UniteTarif } from '../../tarifs/data-access/tarif.model';
 import { TarifsPublicsApi } from '../data-access/tarifs-publics.api';
+import { VitrineApercu } from './vitrine-apercu';
+import { VitrineAppel } from './vitrine-appel';
 import { CONTACT, LIEN_TELECHARGEMENT } from './vitrine-contact';
 
 // Accueil : copie du gabarit Biztop (image 1), palette du logo Walima (bleu nuit, bleu, orange à la place du vert).
 // Les photos du gabarit sont remplacées par des visuels dessinés en CSS (aucune photo fournie).
 @Component({
   selector: 'app-vitrine-page',
-  imports: [RouterLink, DecimalPipe, DatePipe],
+  imports: [RouterLink, DecimalPipe, DatePipe, VitrineApercu, VitrineAppel],
   styles: `
     :host { display: block; --nuit: #16306b; --bleu: #1b44bc; --or: #f0a030; --fond: #f4f6fb; --doux: #4a5a85; }
     h1, h2, h3, p { margin: 0; color: inherit; }
@@ -36,9 +38,6 @@ import { CONTACT, LIEN_TELECHARGEMENT } from './vitrine-contact';
     .appel small { display: block; font-size: .625rem; opacity: .75; }
     .appel b { font-size: .9375rem; font-weight: 600; }
     /* Notre approche */
-    .tete { display: grid; grid-template-columns: 1.1fr 1fr; gap: 2rem; align-items: end; margin-bottom: 2.5rem; }
-    .tete h2 { margin-top: .75rem; max-width: 24rem; font-weight: 600; }
-    .tete .doux { max-width: 26rem; justify-self: end; font-size: .75rem; }
     .offres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
     .offre { position: relative; border-radius: 1.5rem; padding: 2rem 2rem 5.5rem; min-height: 20.5rem; overflow: hidden; background: #fff; }
     .offre svg { width: 2.75rem; height: 2.75rem; color: var(--bleu); margin-bottom: 3.5rem; }
@@ -127,8 +126,7 @@ import { CONTACT, LIEN_TELECHARGEMENT } from './vitrine-contact';
     }
 
     @media (max-width: 62rem) {
-      .propos, .tete { grid-template-columns: 1fr; }
-      .tete .doux { justify-self: start; }
+      .propos { grid-template-columns: 1fr; }
       .offres, .etapes { grid-template-columns: 1fr; }
     }
     @media (max-width: 40rem) {
@@ -164,13 +162,7 @@ import { CONTACT, LIEN_TELECHARGEMENT } from './vitrine-contact';
 
     <section class="section fond" id="services">
       <div class="v-wrap">
-        <div class="tete v-anim-g">
-          <div>
-            <span class="v-eyebrow">Notre approche</span>
-            <h2>L'essentiel pour gérer l'argent de votre communauté</h2>
-          </div>
-          <p class="doux">Cotiser, épargner et payer sans espèces, avec des comptes que tous les membres peuvent lire.</p>
-        </div>
+        <app-vitrine-appel class="v-anim-z" />
         <div class="v-anim offres">
           <article class="v-anim-g offre">
             <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="16" r="6" /><circle cx="34" cy="18" r="4.5" /><path d="M6 38c0-7 5-12 12-12s12 5 12 12M30 27c5-1 12 2 12 9" /></svg>
@@ -225,6 +217,8 @@ import { CONTACT, LIEN_TELECHARGEMENT } from './vitrine-contact';
         </div>
       </div>
     </section>
+
+    <app-vitrine-apercu />
 
     <section class="section fond" id="comment-ca-marche">
       <div class="v-wrap">

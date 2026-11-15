@@ -1,37 +1,46 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { AuthCadre } from './auth-cadre';
+import { AuthChampPin } from './auth-champ-pin';
 import { AuthService } from './auth.service';
 
 @Component({
   selector: 'app-connexion',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink, AuthCadre, AuthChampPin],
   template: `
-    <main class="carte">
-      <h1>Walima</h1>
+    <app-auth-cadre>
       @if (etape() === 'identifiants') {
-        <form (ngSubmit)="valider()">
-          <label>Email ou téléphone
-            <input name="id" [(ngModel)]="identifiant" autocomplete="username" required />
+        <h1 class="auth-titre">Bon retour</h1>
+        <p class="auth-sous">Connectez-vous pour gérer l'argent de votre communauté.</p>
+        <form class="auth-form" (ngSubmit)="valider()">
+          <label class="auth-champ">
+            <span class="auth-label">E-mail ou téléphone</span>
+            <span class="auth-saisie">
+              <input name="id" [(ngModel)]="identifiant" autocomplete="username" placeholder="Votre e-mail ou votre numéro" required />
+            </span>
           </label>
-          <label>Code secret (4 chiffres)
-            <input name="pin" type="password" inputmode="numeric" maxlength="4"
-                   [(ngModel)]="pin" autocomplete="current-password" required />
-          </label>
-          <button [disabled]="occupe()">Se connecter</button>
+          <app-auth-champ-pin libelle="Code secret (4 chiffres)" nom="pin" autocompletion="current-password" [(valeur)]="pin" />
+          <div class="auth-ligne"><a class="auth-lien" routerLink="/mot-de-passe-oublie">Code secret oublié ?</a></div>
+          <button class="auth-bouton" [disabled]="occupe()">Se connecter</button>
         </form>
+        <p class="auth-pied">Pas encore de compte ? <a class="auth-lien" routerLink="/inscription">Créer un compte</a></p>
       } @else {
-        <form (ngSubmit)="validerCode()">
-          <label>Code reçu (6 chiffres)
-            <input name="code" inputmode="numeric" maxlength="6" [(ngModel)]="code"
-                   autocomplete="one-time-code" required />
+        <h1 class="auth-titre">Vérification</h1>
+        <p class="auth-sous">Saisissez le code à 6 chiffres que vous venez de recevoir.</p>
+        <form class="auth-form" (ngSubmit)="validerCode()">
+          <label class="auth-champ">
+            <span class="auth-label">Code reçu (6 chiffres)</span>
+            <span class="auth-saisie">
+              <input name="code" inputmode="numeric" maxlength="6" [(ngModel)]="code" autocomplete="one-time-code" placeholder="000000" required />
+            </span>
           </label>
-          <button [disabled]="occupe()">Valider</button>
+          <button class="auth-bouton" [disabled]="occupe()">Valider</button>
         </form>
       }
-      @if (erreur()) { <p class="erreur" role="alert">{{ erreur() }}</p> }
-    </main>
+      @if (erreur()) { <p class="auth-erreur" role="alert">{{ erreur() }}</p> }
+    </app-auth-cadre>
   `,
 })
 export class Connexion {
