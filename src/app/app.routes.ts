@@ -46,9 +46,28 @@ export const routes: Routes = [
   },
   {
     path: '',
-    pathMatch: 'full',
     loadComponent: () =>
-      import('./features/vitrine/presentation/vitrine-page').then((m) => m.VitrinePage),
+      import('./features/vitrine/presentation/vitrine-layout').then((m) => m.VitrineLayout),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () =>
+          import('./features/vitrine/presentation/vitrine-page').then((m) => m.VitrinePage),
+      },
+      {
+        path: 'a-propos',
+        loadComponent: () =>
+          import('./features/vitrine/presentation/vitrine-pages-info').then((m) => m.VitrineAPropos),
+      },
+      {
+        path: 'contact',
+        loadComponent: () =>
+          import('./features/vitrine/presentation/vitrine-pages-info').then(
+            (m) => m.VitrineContactPage,
+          ),
+      },
+    ],
   },
   {
     path: 'admin',
