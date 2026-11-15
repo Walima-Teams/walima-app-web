@@ -8,6 +8,8 @@ export interface Cotisation {
   amount: number;
   status: string;
   dueDate: string | null;
+  /** `penaltyAmount` : pénalité de retard figée par le serveur (cotisation `late`). */
+  metadata?: { penaltyAmount?: number | string } | null;
 }
 
 export interface TourEnCours {
@@ -21,6 +23,8 @@ export interface Groupe {
   id: string;
   name: string;
   amount: number;
+  /** Part de solidarité ajoutée à chaque cotisation. */
+  solidarityAmount?: number;
   frequency: string;
   currentCycle?: number;
   members?: { userId: string; name: string }[];

@@ -97,13 +97,26 @@ describe('refusDeCreation', () => {
 describe('enLigne', () => {
   it('montre ma cotisation due, montant converti en nombre', () => {
     const l = enLigne(groupe(['pending']), 'moi');
-    expect(l.due).toEqual({ montant: 50000, echeance: '2026-12-01T00:00:00.000Z' });
+    expect(l.due).toEqual({ montant: 50000, penalite: 0, echeance: '2026-12-01T00:00:00.000Z' });
     expect(l.montant).toBe(50000);
     expect(l.beneficiaire).toBe('Awa');
   });
 
   it("ne montre rien de dû si j'ai payé ou si la cotisation est celle d'un autre", () => {
     expect(enLigne(groupe(['paid', 'pending']), 'moi').due).toBeNull();
+  });
+
+  it('annonce ce que le serveur débite : cotisation + solidarité + pénalité de retard', () => {
+    const g = groupe(['late']);
+    g.groupe.solidarityAmount = '1000' as unknown as number;
+    g.tourEnCours!.contributions[0].metadata = { penaltyAmount: '2500' };
+    expect(enLigne(g, 'moi').due).toMatchObject({ montant: 53500, penalite: 2500 });
+  });
+
+  it('ignore une pénalité restée sur une cotisation qui n\'est plus en retard', () => {
+    const g = groupe(['pending']);
+    g.tourEnCours!.contributions[0].metadata = { penaltyAmount: 2500 };
+    expect(enLigne(g, 'moi').due).toMatchObject({ montant: 50000, penalite: 0 });
   });
 
   it('accepte un groupe sans tour en cours', () => {

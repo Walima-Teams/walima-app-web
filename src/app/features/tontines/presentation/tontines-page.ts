@@ -40,6 +40,7 @@ import { TontinesStore } from '../application/tontines.store';
             @if (t.due; as d) {
               <p style="margin: 1rem 0 .5rem">
                 <strong>À cotiser : {{ d.montant | number: '1.0-0' }} GNF</strong>
+                @if (d.penalite > 0) { <span class="wl-doux"> dont {{ d.penalite | number: '1.0-0' }} GNF de pénalité de retard</span> }
                 @if (d.echeance) { <span class="wl-doux"> avant le {{ d.echeance | date: 'dd/MM/yyyy' }}</span> }
               </p>
               <form class="wl-formulaire" (submit)="cotiser($event, t.id, pin)">

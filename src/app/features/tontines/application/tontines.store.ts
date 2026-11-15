@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { messageDErreur } from '../../../shared/message-erreur';
 import {
+  Cotisation,
   GroupeComplet,
   NouveauGroupe,
   RecuCotisation,
@@ -18,8 +19,19 @@ export interface LigneTontine {
   tour: number | null;
   beneficiaire: string | null;
   termine: boolean;
-  /** Ma cotisation du tour en cours, si elle reste due. */
-  due: { montant: number; echeance: string | null } | null;
+  /** Ma cotisation du tour en cours, si elle reste due (montant = ce que le serveur débitera). */
+  due: { montant: number; penalite: number; echeance: string | null } | null;
+}
+
+/**
+ * Ce que le serveur débite au règlement (`tontine-ledger.service.ts`) :
+ * cotisation + part de solidarité + pénalité de retard si la cotisation est `late`.
+ */
+function aRegler(g: GroupeComplet, c: Cotisation): { montant: number; penalite: number } {
+  const penalite =
+    c.status === 'late' ? Math.max(0, Math.round(Number(c.metadata?.penaltyAmount) || 0)) : 0;
+  const solidarite = Math.max(0, Math.round(Number(g.groupe.solidarityAmount) || 0));
+  return { montant: Number(c.amount) + solidarite + penalite, penalite };
 }
 
 export function enLigne(g: GroupeComplet, moi: string | undefined): LigneTontine {
@@ -36,7 +48,7 @@ export function enLigne(g: GroupeComplet, moi: string | undefined): LigneTontine
     tour: t?.cycleNumber ?? null,
     beneficiaire: nom,
     termine: t?.status === 'completed',
-    due: mienne ? { montant: Number(mienne.amount), echeance: mienne.dueDate } : null,
+    due: mienne ? { ...aRegler(g, mienne), echeance: mienne.dueDate } : null,
   };
 }
 
