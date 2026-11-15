@@ -82,6 +82,11 @@ export const routes: Routes = [
           import('./features/ventes/presentation/ventes-page').then((m) => m.VentesPage),
       },
       {
+        path: 'pro',
+        canActivate: [marchandGuard],
+        loadComponent: () => import('./features/pro/presentation/pro-page').then((m) => m.ProPage),
+      },
+      {
         path: 'fidelite',
         canActivate: [marchandGuard],
         loadComponent: () =>
