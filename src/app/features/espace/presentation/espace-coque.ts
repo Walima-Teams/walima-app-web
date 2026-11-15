@@ -159,12 +159,15 @@ export class EspaceCoque implements OnInit {
     this.commerce.actif()
       ? [
           { chemin: '/espace/commerce', libelle: 'Mon commerce', icone: 'commerce' },
+          { chemin: '/espace/dossier', libelle: 'Mon dossier', icone: 'admin' },
           { chemin: '/espace/catalogue', libelle: 'Mon catalogue', icone: 'catalogue' },
           { chemin: '/espace/ventes', libelle: 'Mes ventes', icone: 'ventes' },
           { chemin: '/espace/fidelite', libelle: 'Fidélité', icone: 'fidelite' },
           { chemin: '/espace/pro', libelle: 'Pro', icone: 'fidelite' },
         ]
-      : [{ chemin: '/espace/devenir-marchand', libelle: 'Devenir marchand', icone: 'commerce' }],
+      : this.commerce.profil()
+        ? [{ chemin: '/espace/dossier', libelle: 'Mon dossier', icone: 'admin' }]
+        : [{ chemin: '/espace/devenir-marchand', libelle: 'Devenir marchand', icone: 'commerce' }],
   );
 
   constructor() {
