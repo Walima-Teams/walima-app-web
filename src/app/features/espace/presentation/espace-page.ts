@@ -11,6 +11,7 @@ import { AuthService } from '../../../core/auth/auth.service';
       <h1>Bonjour {{ auth.user()?.firstName }}</h1>
       <p><a routerLink="/espace/solde">Mon solde et mon historique</a></p>
       <p><a routerLink="/espace/tontines">Mes tontines</a></p>
+      <p><a routerLink="/espace/epargne">Mon épargne</a></p>
       <p><a routerLink="/espace/mesures-organisation">Mesures de mon organisation</a></p>
       <button (click)="quitter()">Se déconnecter</button>
     </main>

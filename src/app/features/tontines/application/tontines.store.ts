@@ -1,8 +1,14 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { messageDErreur } from '../../../shared/message-erreur';
-import { GroupeComplet, RecuCotisation, TontinesApi } from '../data-access/tontines.api';
+import {
+  GroupeComplet,
+  NouveauGroupe,
+  RecuCotisation,
+  TontinesApi,
+} from '../data-access/tontines.api';
 
 export interface LigneTontine {
   id: string;
@@ -32,6 +38,16 @@ export function enLigne(g: GroupeComplet, moi: string | undefined): LigneTontine
     termine: t?.status === 'completed',
     due: mienne ? { montant: Number(mienne.amount), echeance: mienne.dueDate } : null,
   };
+}
+
+/** Le refus « vérification requise » du serveur, avec les pièces qui manquent. */
+export function refusDeCreation(e: unknown): string {
+  const corps = e instanceof HttpErrorResponse ? e.error : null;
+  const manque: unknown = corps?.missingLabels;
+  if (corps?.code === 'VERIFICATION_REQUIRED' && Array.isArray(manque) && manque.length > 0) {
+    return `${messageDErreur(e)} Il manque : ${manque.join(', ')}.`;
+  }
+  return messageDErreur(e);
 }
 
 @Injectable({ providedIn: 'root' })
@@ -70,6 +86,23 @@ export class TontinesStore {
     } finally {
       this._cotisation.set(null);
     }
+  }
+
+  /** Vrai si le groupe est créé ; sinon `erreur` dit pourquoi (niveau de vérification compris). */
+  async creer(g: NouveauGroupe): Promise<boolean> {
+    if (this._occupe()) return false;
+    this._occupe.set(true);
+    this._erreur.set(null);
+    try {
+      await firstValueFrom(this.api.creer(g));
+    } catch (e) {
+      this._erreur.set(refusDeCreation(e));
+      this._occupe.set(false);
+      return false;
+    }
+    this._occupe.set(false);
+    await this.charger();
+    return true;
   }
 
   async charger(): Promise<void> {

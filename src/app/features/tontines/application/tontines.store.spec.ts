@@ -1,9 +1,10 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../../core/auth/auth.service';
 import { GroupeComplet, RecuCotisation, TontinesApi } from '../data-access/tontines.api';
-import { TontinesStore, enLigne } from './tontines.store';
+import { TontinesStore, enLigne, refusDeCreation } from './tontines.store';
 
 const groupe = (statuts: string[], tourStatus = 'active'): GroupeComplet => ({
   groupe: {
@@ -69,6 +70,27 @@ describe('TontinesStore.cotiser', () => {
     const cles = cotiser.mock.calls.map((a: unknown[]) => a[2]);
     expect(cles[1]).toBe(cles[0]);
     expect(cles[2]).not.toBe(cles[0]);
+  });
+});
+
+describe('refusDeCreation', () => {
+  it('ajoute les pièces manquantes au refus de vérification', () => {
+    const e = new HttpErrorResponse({
+      status: 403,
+      error: {
+        code: 'VERIFICATION_REQUIRED',
+        message: 'Vérification requise pour « Créer une tontine ».',
+        missingLabels: ['Pièce d’identité', 'Selfie'],
+      },
+    });
+    expect(refusDeCreation(e)).toBe(
+      'Vérification requise pour « Créer une tontine ». Il manque : Pièce d’identité, Selfie.',
+    );
+  });
+
+  it('garde le motif du serveur pour un autre refus', () => {
+    const e = new HttpErrorResponse({ status: 400, error: { message: 'Mise trop haute.' } });
+    expect(refusDeCreation(e)).toBe('Mise trop haute.');
   });
 });
 

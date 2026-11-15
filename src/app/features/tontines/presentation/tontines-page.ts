@@ -54,6 +54,26 @@ import { TontinesStore } from '../application/tontines.store';
           }
         </section>
       }
+
+      <h2>Créer un groupe</h2>
+      <form (submit)="creer($event, nom, montant, frequence, min, max)">
+        <label>Nom <input #nom type="text" minlength="2" maxlength="80" required /></label>
+        <label>
+          Cotisation (GNF)
+          <input #montant type="number" min="500" step="1" inputmode="numeric" required />
+        </label>
+        <label>
+          Fréquence
+          <select #frequence>
+            <option value="mensuelle">Chaque mois</option>
+            <option value="hebdomadaire">Chaque semaine</option>
+            <option value="quotidienne">Chaque jour</option>
+          </select>
+        </label>
+        <label>Membres minimum <input #min type="number" min="2" value="2" required /></label>
+        <label>Membres maximum <input #max type="number" min="2" value="10" required /></label>
+        <button type="submit" [disabled]="store.occupe()">Créer le groupe</button>
+      </form>
     </main>
   `,
 })
@@ -63,6 +83,31 @@ export class TontinesPage implements OnInit {
   protected cotiser(e: Event, groupId: string, pin: HTMLInputElement): void {
     e.preventDefault();
     void this.store.cotiser(groupId, pin.value).then(() => (pin.value = ''));
+  }
+
+  protected creer(
+    e: Event,
+    nom: HTMLInputElement,
+    montant: HTMLInputElement,
+    frequence: HTMLSelectElement,
+    min: HTMLInputElement,
+    max: HTMLInputElement,
+  ): void {
+    e.preventDefault();
+    void this.store
+      .creer({
+        name: nom.value.trim(),
+        amount: Number(montant.value),
+        frequency: frequence.value,
+        minMembers: Number(min.value),
+        maxMembers: Number(max.value),
+      })
+      .then((ok) => {
+        if (ok) {
+          nom.value = '';
+          montant.value = '';
+        }
+      });
   }
 
   ngOnInit(): void {

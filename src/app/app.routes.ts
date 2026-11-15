@@ -25,6 +25,12 @@ export const routes: Routes = [
       import('./features/tontines/presentation/tontines-page').then((m) => m.TontinesPage),
   },
   {
+    path: 'espace/epargne',
+    canActivate: [utilisateurGuard],
+    loadComponent: () =>
+      import('./features/epargne/presentation/epargne-page').then((m) => m.EpargnePage),
+  },
+  {
     path: 'espace/mesures-organisation',
     canActivate: [utilisateurGuard],
     loadComponent: () =>

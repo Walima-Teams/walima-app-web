@@ -31,6 +31,14 @@ export interface GroupeComplet {
   tourEnCours: TourEnCours | null;
 }
 
+export interface NouveauGroupe {
+  name: string;
+  amount: number;
+  frequency: string;
+  minMembers: number;
+  maxMembers: number;
+}
+
 /** Reçu d'une cotisation réglée (rendu à l'identique si l'appel est rejoué). */
 export interface RecuCotisation {
   contribution: number;
@@ -48,6 +56,17 @@ export class TontinesApi {
   mesGroupes(): Observable<GroupeComplet[]> {
     return this.http
       .get<Enveloppe<GroupeComplet[]>>(`${API}/tontines/mine/complet`)
+      .pipe(map((r) => r.data));
+  }
+
+  creer(g: NouveauGroupe): Observable<unknown> {
+    return this.http
+      .post<Enveloppe<unknown>>(`${API}/tontines`, {
+        ...g,
+        visibility: 'prive',
+        hasCaution: false,
+        cautionAmount: 0,
+      })
       .pipe(map((r) => r.data));
   }
 
