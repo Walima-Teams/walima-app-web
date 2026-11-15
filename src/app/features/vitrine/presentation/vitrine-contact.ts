@@ -5,9 +5,9 @@ export const LIEN_TELECHARGEMENT = 'https://walima-web.vercel.app/';
 // (icône, ligne de contact ou bouton WhatsApp) : rien n'est inventé.
 export const CONTACT = {
   ville: 'Guinée',
-  telephone: '', // ex. '+224 6XX XX XX XX'
-  email: '',
-  whatsapp: '', // chiffres seuls avec indicatif, ex. '2246XXXXXXXX'
+  telephone: '+224 626 94 11 54',
+  email: 'walimapay@gmail.com',
+  whatsapp: '224626941153', // chiffres seuls avec indicatif
   facebook: '', // URL complète
   instagram: '', // URL complète
 };
