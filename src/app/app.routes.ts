@@ -31,6 +31,12 @@ export const routes: Routes = [
       import('./features/epargne/presentation/epargne-page').then((m) => m.EpargnePage),
   },
   {
+    path: 'espace/retrait',
+    canActivate: [utilisateurGuard],
+    loadComponent: () =>
+      import('./features/retrait/presentation/retrait-page').then((m) => m.RetraitPage),
+  },
+  {
     path: 'espace/mesures-organisation',
     canActivate: [utilisateurGuard],
     loadComponent: () =>
