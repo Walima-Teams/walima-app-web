@@ -17,7 +17,7 @@ import { TarifsPublicsApi } from '../data-access/tarifs-publics.api';
     h1, h2, p { margin: 0; color: inherit; }
 
     /* Bandeau dégradé */
-    .entete { position: relative; overflow: hidden; padding: 4.5rem 0 13rem; text-align: center; color: #fff; background: radial-gradient(50% 70% at 85% 10%, rgb(255 255 255 / .22), transparent 70%), linear-gradient(135deg, #16306b 0%, #1b44bc 55%, #4f7bff); }
+    .entete { position: relative; overflow: hidden; padding: 7rem 0 13rem; text-align: center; color: #fff; background: radial-gradient(50% 70% at 85% 10%, rgb(255 255 255 / .22), transparent 70%), linear-gradient(135deg, #16306b 0%, #1b44bc 55%, #4f7bff); }
     .entete::before, .entete::after { content: ''; position: absolute; width: 60rem; height: 14rem; background: rgb(255 255 255 / .06); transform: rotate(-24deg); }
     .entete::before { left: -18rem; top: 2rem; }
     .entete::after { right: -20rem; top: 12rem; background: rgb(255 255 255 / .05); }

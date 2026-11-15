@@ -70,7 +70,7 @@ const FORMULAIRE = `
   imports: [RouterLink, VitrineAProposSections],
   styles: `
     ${STYLES_COMMUNS}
-    .hero { display: grid; align-content: center; min-height: 28rem; padding: 4rem 0; color: #fff; background: linear-gradient(90deg, rgb(27 68 188 / .95) 0%, rgb(22 48 107 / .8) 38%, rgb(22 48 107 / .15) 68%), url('/photos/apropos-hero.jpg') center 40% / cover no-repeat, var(--nuit); }
+    .hero { display: grid; align-content: center; min-height: 28rem; padding: 6.5rem 0 4rem; color: #fff; background: linear-gradient(90deg, rgb(27 68 188 / .95) 0%, rgb(22 48 107 / .8) 38%, rgb(22 48 107 / .15) 68%), url('/photos/apropos-hero.jpg') center 40% / cover no-repeat, var(--nuit); }
     .hero h1 { max-width: 28rem; font-size: clamp(2rem, 4.2vw, 3.1rem); line-height: 1.12; font-weight: 700; text-shadow: 0 2px 12px rgb(0 0 0 / .25); }
     .hero .filet-h { width: 17rem; max-width: 100%; height: 2px; margin: 1rem 0; background: linear-gradient(90deg, rgb(255 255 255 / .85), transparent); }
     .hero p { font-size: 1.0625rem; color: rgb(255 255 255 / .92); }

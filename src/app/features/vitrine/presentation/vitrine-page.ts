@@ -19,7 +19,7 @@ import { CONTACT, LIEN_TELECHARGEMENT } from './vitrine-contact';
     .doux { color: var(--doux); font-size: .9375rem; line-height: 1.6; }
 
     /* Héros : navbar posée dessus, photo à droite (public/hero-accueil.jpg), texte à gauche */
-    .hero { position: relative; display: flex; align-items: center; min-height: clamp(30rem, 48vw, 44rem); padding: 4rem 0; color: #fff; background: linear-gradient(90deg, var(--nuit) 0%, var(--nuit) 36%, rgb(22 48 107 / .6) 58%, rgb(22 48 107 / .12) 85%), url('/photos/accueil-hero.jpg') right center / auto 100% no-repeat, radial-gradient(60% 90% at 85% 40%, rgb(27 68 188 / .75), transparent 70%), var(--nuit); }
+    .hero { position: relative; display: flex; align-items: center; min-height: clamp(30rem, 48vw, 44rem); padding: 6.5rem 0 4rem; color: #fff; background: linear-gradient(90deg, var(--nuit) 0%, var(--nuit) 36%, rgb(22 48 107 / .6) 58%, rgb(22 48 107 / .12) 85%), url('/photos/accueil-hero.jpg') right center / auto 100% no-repeat, radial-gradient(60% 90% at 85% 40%, rgb(27 68 188 / .75), transparent 70%), var(--nuit); }
     .hero .v-wrap { width: min(100% - 2rem, 69.5rem); }
     .hero .texte { max-width: 44rem; }
     .puce { display: inline-flex; align-items: center; gap: .5rem; background: rgb(255 255 255 / .12); border-radius: 999px; padding: .3rem .8rem; font-size: .6875rem; margin-bottom: .75rem; }

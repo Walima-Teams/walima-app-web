@@ -26,7 +26,7 @@ import { RouterLink } from '@angular/router';
     .auth-saisie input:focus { outline: 0; border-color: var(--bleu); box-shadow: 0 0 0 3px rgb(27 68 188 / .16); }
     .auth-oeil { position: absolute; right: .35rem; top: 50%; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; padding: 0; color: #6b7a9e; background: none; border: 0; border-radius: .4rem; cursor: pointer; transform: translateY(-50%); }
     .auth-oeil:hover { color: var(--bleu); }
-    .auth-deux { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+    .auth-deux { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; align-items: end; }
     .auth-ligne { display: flex; justify-content: flex-end; font-size: .8125rem; }
     .auth-lien { font-weight: 600; color: var(--bleu); text-decoration: none; }
     .auth-lien:hover { text-decoration: underline; }
