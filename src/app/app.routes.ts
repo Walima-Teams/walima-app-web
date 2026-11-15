@@ -88,6 +88,17 @@ export const routes: Routes = [
           import('./features/ventes/presentation/ventes-page').then((m) => m.VentesPage),
       },
       {
+        path: 'reclamations',
+        canActivate: [marchandGuard],
+        loadComponent: () =>
+          import('./features/reclamations/presentation/reclamations-page').then((m) => m.ReclamationsPage),
+      },
+      {
+        path: 'avis',
+        canActivate: [marchandGuard],
+        loadComponent: () => import('./features/avis/presentation/avis-page').then((m) => m.AvisPage),
+      },
+      {
         path: 'pro',
         canActivate: [marchandGuard],
         loadComponent: () => import('./features/pro/presentation/pro-page').then((m) => m.ProPage),
