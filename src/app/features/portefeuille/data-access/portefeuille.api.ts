@@ -7,6 +7,8 @@ export interface Solde {
   balance: number;
   availableBalance: number;
   reservedAmount: number;
+  /** Part réelle qui peut partir vers le mobile money (jamais l'argent de test). */
+  retirable: number;
   currency: string;
 }
 

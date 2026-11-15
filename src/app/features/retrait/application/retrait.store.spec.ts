@@ -11,13 +11,19 @@ function store(api: Partial<RetraitApi>): RetraitStore {
   TestBed.configureTestingModule({
     providers: [
       { provide: RetraitApi, useValue: api },
-      { provide: PortefeuilleApi, useValue: { solde: () => of({ availableBalance: '9000' }) } },
+      { provide: PortefeuilleApi, useValue: { solde: () => of({ availableBalance: 9000, retirable: 4000 }) } },
     ],
   });
   return TestBed.inject(RetraitStore);
 }
 
 describe('RetraitStore', () => {
+  it('le solde retirable est la part réelle, pas le disponible', async () => {
+    const s = store({ possibilites: () => of({ ouvert: true } as unknown as Possibilites) });
+    await s.charger();
+    expect(s.disponible()).toBe(4000);
+  });
+
   it('refuse 1 000 001 GNF sans appeler le serveur', async () => {
     const verifier = vi.fn(() => of(verif));
     const s = store({ verifier });

@@ -41,7 +41,7 @@ export class RetraitStore {
         firstValueFrom(this.portefeuille.solde()),
       ]);
       this._possibilites.set(p);
-      this._disponible.set(Number(s.availableBalance));
+      this._disponible.set(Number(s.retirable));
     } catch (e) {
       this._erreur.set(messageDErreur(e));
     }
