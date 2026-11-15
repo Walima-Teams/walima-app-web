@@ -3,8 +3,9 @@ import { inject } from '@angular/core';
 import { catchError, from, switchMap, throwError } from 'rxjs';
 import { API, AuthService } from './auth.service';
 
+// Hors de l'API (ex. dépôt d'un fichier par URL signée) : ni jeton, ni renouvellement.
 const sansJeton = (url: string) =>
-  url.startsWith(`${API}/auth/`) && !url.endsWith('/auth/me');
+  !url.startsWith(`${API}/`) || (url.startsWith(`${API}/auth/`) && !url.endsWith('/auth/me'));
 
 const avec = (req: HttpRequest<unknown>, jeton: string | null) =>
   jeton ? req.clone({ setHeaders: { Authorization: `Bearer ${jeton}` } }) : req;
