@@ -7,17 +7,7 @@ import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { CommerceStore } from '../application/commerce.store';
 import { Etat, annoncer, annoncerEtat, toasterRetours } from '../../../shared/retours';
-
-const ACTIVITES = [
-  { code: 'alimentation', nom: 'Alimentation' },
-  { code: 'textile', nom: 'Textile' },
-  { code: 'electronique', nom: 'Électronique' },
-  { code: 'pharmacie', nom: 'Pharmacie' },
-  { code: 'transport', nom: 'Transport' },
-  { code: 'services', nom: 'Services' },
-  { code: 'ecole', nom: 'École' },
-  { code: 'autre', nom: 'Autre' },
-];
+import { ACTIVITES } from '../data-access/activites';
 
 /** Profil du commerce : lecture, modification et envoi de photos (sans GPS : un agent les valide, 30.1b). */
 @Component({

@@ -43,12 +43,37 @@ export interface ProduitPublic {
   description: string | null;
   categorieId: string | null;
   photos: string[];
+  /** Date ISO de création (pastille NOUVEAU). */
+  creeLe: string;
+}
+
+/** La boutique telle que le marchand l'a configurée (28.21c). */
+export interface CommercePublic {
+  id: string;
+  nom: string;
+  activite: string | null;
+  marche: string | null;
+  commune: string | null;
+  quartier: string | null;
+  /** Note moyenne sur 5 et nombre d'avis du commerce. */
+  note: number;
+  avis: number;
+  /** Adresse de lecture de la couverture, nulle sans couverture. */
+  couverture: string | null;
 }
 
 export interface CataloguePublic {
-  commerce: { id: string; nom: string };
+  commerce: CommercePublic;
   categories: Categorie[];
   produits: ProduitPublic[];
+  /** Ids des 3 produits les plus commandés, dans l'ordre. */
+  meilleuresVentes: string[];
+}
+
+/** Couverture de la boutique vue par le marchand. */
+export interface Couverture {
+  cle: string | null;
+  url: string | null;
 }
 
 /** Seul endroit qui connaît les routes `merchants/produits`, `merchants/catalogue` et `merchants/profile`. */
@@ -78,6 +103,17 @@ export class CatalogueApi {
   urlPhoto(contentType: string, taille: number): Observable<{ url: string; key: string }> {
     return this.http
       .post<Enveloppe<{ url: string; key: string }>>(`${API}/merchants/produits/photo-url`, { contentType, taille })
+      .pipe(map((r) => r.data));
+  }
+
+  maCouverture(): Observable<Couverture> {
+    return this.http.get<Enveloppe<Couverture>>(`${API}/merchants/produits/couverture`).pipe(map((r) => r.data));
+  }
+
+  /** `cle` déposée par `urlPhoto`, ou `null` pour retirer la couverture. */
+  changerCouverture(cle: string | null): Observable<Couverture> {
+    return this.http
+      .put<Enveloppe<Couverture>>(`${API}/merchants/produits/couverture`, { cle })
       .pipe(map((r) => r.data));
   }
 

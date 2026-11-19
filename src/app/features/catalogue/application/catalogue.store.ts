@@ -2,7 +2,14 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, firstValueFrom } from 'rxjs';
 import { messageDErreur } from '../../../shared/message-erreur';
 import { CommerceApi } from '../../commerce/data-access/commerce.api';
-import { CatalogueApi, CataloguePublic, Categorie, ChampsProduit, Produit } from '../data-access/catalogue.api';
+import {
+  CatalogueApi,
+  CataloguePublic,
+  Categorie,
+  ChampsProduit,
+  Couverture,
+  Produit,
+} from '../data-access/catalogue.api';
 
 /** Lien public à partager : même origine que l'app web, route `/c/:id`. */
 export function lienPublic(origine: string, merchantId: string): string {
@@ -37,6 +44,7 @@ export class CatalogueStore {
   private readonly _categories = signal<Categorie[]>([]);
   private readonly _commerceId = signal<string | null>(null);
   private readonly _public = signal<CataloguePublic | null>(null);
+  private readonly _couverture = signal<Couverture>({ cle: null, url: null });
   private readonly _erreur = signal<string | null>(null, { equal: () => false }); // chaque retour redevient un toast
   private readonly _occupe = signal(false);
 
@@ -44,6 +52,7 @@ export class CatalogueStore {
   readonly categories = this._categories.asReadonly();
   readonly commerceId = this._commerceId.asReadonly();
   readonly catalogue = this._public.asReadonly();
+  readonly couverture = this._couverture.asReadonly();
   readonly erreur = this._erreur.asReadonly();
   readonly occupe = this._occupe.asReadonly();
   readonly lien = computed(() => {
@@ -53,15 +62,31 @@ export class CatalogueStore {
 
   charger(): Promise<void> {
     return this.executer(async () => {
-      const [id, produits, categories] = await Promise.all([
+      const [id, produits, categories, couverture] = await Promise.all([
         firstValueFrom(this.api.monCommerceId()),
         firstValueFrom(this.api.mesProduits()),
         firstValueFrom(this.api.mesCategories()),
+        firstValueFrom(this.api.maCouverture()),
       ]);
       this._commerceId.set(id);
       this._produits.set(produits);
       this._categories.set(categories);
+      this._couverture.set(couverture);
     });
+  }
+
+  /** Nouvelle couverture (déposée comme une photo de produit, mêmes limites) ou `null` pour la retirer. */
+  changerCouverture(fichier: File | null): Promise<boolean> {
+    let ok = false;
+    return this.executer(async () => {
+      if (fichier) {
+        const refus = refusPhoto(fichier);
+        if (refus) throw new Refus(refus);
+      }
+      const cle = fichier ? await this.deposer(fichier) : null;
+      this._couverture.set(await firstValueFrom(this.api.changerCouverture(cle)));
+      ok = true;
+    }).then(() => ok);
   }
 
   /**
@@ -96,7 +121,9 @@ export class CatalogueStore {
     return this.ecrireCategories(this.api.supprimerCategorie(id), true);
   }
 
+  /** Déjà chargé pour ce commerce (passage de la grille à une fiche) : rien n'est relu. */
   chargerPublic(merchantId: string): Promise<void> {
+    if (this._public()?.commerce.id === merchantId) return Promise.resolve();
     this._public.set(null);
     return this.executer(async () => this._public.set(await firstValueFrom(this.api.public(merchantId))));
   }

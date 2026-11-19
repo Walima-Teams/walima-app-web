@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+import { CataloguePublic, ProduitPublic } from '../data-access/catalogue.api';
+import {
+  estNouveau,
+  filtrer,
+  lieu,
+  lirePrix,
+  meilleuresVentes,
+  paginer,
+  similaires,
+  trier,
+} from './vitrine-boutique';
+
+const p = (id: string, nom: string, prix: number, categorieId: string | null, creeLe: string): ProduitPublic => ({
+  id,
+  nom,
+  prix,
+  categorieId,
+  creeLe,
+  description: null,
+  photos: [],
+});
+
+const riz = p('1', 'Riz', 150000, 'k1', '2026-11-01T00:00:00Z');
+const sucre = p('2', 'sucre', 20000, 'k1', '2026-11-18T00:00:00Z');
+const pagne = p('3', 'Pagne', 90000, 'k2', '2026-10-01T00:00:00Z');
+const savon = p('4', 'Éponge', 5000, null, '2026-11-10T00:00:00Z');
+const tous = [riz, sucre, pagne, savon];
+
+describe('vitrine de la boutique (28.21c)', () => {
+  it('filtre par catégorie et fourchette de prix (bornes comprises)', () => {
+    expect(filtrer(tous, { categorieId: 'k1', prixMin: null, prixMax: null })).toEqual([riz, sucre]);
+    expect(filtrer(tous, { categorieId: null, prixMin: 20000, prixMax: 90000 })).toEqual([sucre, pagne]);
+    expect(filtrer(tous, { categorieId: 'k2', prixMin: 100000, prixMax: null })).toEqual([]);
+  });
+
+  it('trie sans modifier la liste reçue ; nom sans tenir compte des accents ni de la casse', () => {
+    expect(trier(tous, 'prix-croissant').map((x) => x.id)).toEqual(['4', '2', '3', '1']);
+    expect(trier(tous, 'prix-decroissant').map((x) => x.id)).toEqual(['1', '3', '2', '4']);
+    expect(trier(tous, 'nom').map((x) => x.nom)).toEqual(['Éponge', 'Pagne', 'Riz', 'sucre']);
+    expect(trier(tous, 'recents').map((x) => x.id)).toEqual(['2', '4', '1', '3']);
+    expect(tous.map((x) => x.id)).toEqual(['1', '2', '3', '4']);
+  });
+
+  it('pages : bornées, au moins une', () => {
+    expect(paginer(tous, 3, 2)).toEqual({ elements: [savon], page: 2, pages: 2 });
+    expect(paginer(tous, 3, 9).page).toBe(2);
+    expect(paginer(tous, 3, 0).page).toBe(1);
+    expect(paginer([], 9, 1)).toEqual({ elements: [], page: 1, pages: 1 });
+  });
+
+  it('NOUVEAU : moins de 14 jours ; date illisible = non', () => {
+    const maintenant = Date.parse('2026-11-19T00:00:00Z');
+    expect(estNouveau(sucre.creeLe, maintenant)).toBe(true);
+    expect(estNouveau('2026-11-05T00:00:01Z', maintenant)).toBe(true);
+    expect(estNouveau('2026-11-05T00:00:00Z', maintenant)).toBe(false);
+    expect(estNouveau('n’importe quoi', maintenant)).toBe(false);
+  });
+
+  it('prix saisi : entier positif ou pas de borne', () => {
+    expect(lirePrix('20 000')).toBe(20000);
+    expect(lirePrix('')).toBeNull();
+    expect(lirePrix('-5')).toBeNull();
+    expect(lirePrix('abc')).toBeNull();
+  });
+
+  it('meilleures ventes encore au catalogue, similaires de la même catégorie, lieu renseigné', () => {
+    const c = {
+      commerce: { marche: 'Marché Madina', quartier: ' ', commune: 'Matam' },
+      produits: tous,
+      meilleuresVentes: ['3', 'retire', '1'],
+    } as unknown as CataloguePublic;
+    expect(meilleuresVentes(c)).toEqual([pagne, riz]);
+    expect(similaires(tous, riz)).toEqual([sucre]);
+    expect(similaires(tous, savon)).toEqual([]);
+    expect(lieu(c.commerce)).toBe('Marché Madina, Matam');
+    expect(lieu({ ...c.commerce, marche: null, commune: null })).toBeNull();
+  });
+});

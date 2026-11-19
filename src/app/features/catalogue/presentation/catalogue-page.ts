@@ -44,6 +44,29 @@ type Filtre = 'tout' | 'sans' | string;
         }
       </header>
 
+      <section class="cat-couverture" aria-labelledby="titre-couverture">
+        <div class="cat-couverture-apercu">
+          @if (store.couverture().url; as url) {
+            <img [src]="url" alt="Couverture actuelle de la boutique" />
+          } @else {
+            <span>Sans couverture : vos clients voient un fond bleu Walima.</span>
+          }
+        </div>
+        <div class="cat-couverture-texte">
+          <h2 id="titre-couverture">Couverture de la boutique</h2>
+          <p>La grande image en haut de votre lien à partager. JPEG, PNG ou WebP, 5 Mo au plus ; publiée tout de suite.</p>
+          <div class="wl-actions">
+            <label class="cat-couverture-choix" [class.cat-occupe]="store.occupe()">
+              <input type="file" accept="image/jpeg,image/png,image/webp" [disabled]="store.occupe()" (change)="choisirCouverture($event)" />
+              {{ store.couverture().cle ? 'Changer la couverture' : 'Choisir une couverture' }}
+            </label>
+            @if (store.couverture().cle) {
+              <button pButton type="button" severity="danger" [outlined]="true" label="Retirer" [disabled]="store.occupe()" (click)="retirerCouverture()"></button>
+            }
+          </div>
+        </div>
+      </section>
+
       @if (store.produits().length) {
         <section class="cat-barre" aria-label="Catégories">
           <div class="cat-filtres" role="group" aria-label="Filtrer par catégorie">
@@ -212,6 +235,17 @@ type Filtre = 'tout' | 'sans' | string;
     <p-confirmdialog />
   `,
   styles: `
+    .cat-couverture { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1.25rem; align-items: center; margin-bottom: 1.25rem; padding: 1rem; background: var(--wl-surface); border: 1px solid var(--wl-bordure); border-radius: .75rem; }
+    .cat-couverture-apercu { display: grid; place-items: center; aspect-ratio: 3 / 1; overflow: hidden; padding: .75rem; box-sizing: border-box; font-size: .8125rem; text-align: center; color: #fff; background: var(--wl-nuit); border-radius: .5rem; }
+    .cat-couverture-apercu:has(img) { padding: 0; }
+    .cat-couverture-apercu img { width: 100%; height: 100%; object-fit: cover; }
+    .cat-couverture h2 { margin: 0 0 .3rem; font-size: 1rem; color: var(--wl-nuit); }
+    .cat-couverture p { margin: 0 0 .75rem; font-size: .8125rem; color: var(--wl-texte-doux); }
+    .cat-couverture-choix { position: relative; display: inline-flex; align-items: center; padding: .6rem 1rem; font-size: .875rem; font-weight: 600; color: #fff; background: var(--wl-degrade-hero); border-radius: .5rem; cursor: pointer; }
+    .cat-couverture-choix input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .cat-couverture-choix:focus-within { box-shadow: var(--wl-focus); }
+    .cat-couverture-choix.cat-occupe { opacity: .6; cursor: progress; }
+    @media (max-width: 40rem) { .cat-couverture { grid-template-columns: minmax(0, 1fr); } }
     .cat-barre { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
     .cat-filtres { display: flex; flex-wrap: wrap; gap: .5rem; }
     .cat-filtre { padding: .45rem .9rem; font: inherit; font-size: .8125rem; font-weight: 600; color: var(--wl-texte-doux); background: var(--wl-surface); border: 1px solid var(--wl-bordure); border-radius: 999px; cursor: pointer; transition: color .2s, background .2s, border-color .2s; }
@@ -469,6 +503,30 @@ export class CataloguePage implements OnInit, OnDestroy {
           if (this.categorieId() === c.id) this.categorieId.set(null);
           annoncer(this.toast, 'success', `Catégorie « ${c.nom} » supprimée.`);
         }
+      },
+    });
+  }
+
+  protected async choisirCouverture(e: Event): Promise<void> {
+    const champ = e.target as HTMLInputElement;
+    const f = champ.files?.[0];
+    champ.value = '';
+    if (!f) return;
+    const refus = refusPhoto(f);
+    if (refus) return annoncer(this.toast, 'warn', refus);
+    if (await this.store.changerCouverture(f)) annoncer(this.toast, 'success', 'Couverture publiée sur votre lien.');
+  }
+
+  protected retirerCouverture(): void {
+    this.confirmation.confirm({
+      header: 'Retirer la couverture ?',
+      message: 'Vos clients verront le fond bleu Walima à la place.',
+      acceptLabel: 'Retirer',
+      rejectLabel: 'Annuler',
+      acceptButtonProps: { severity: 'danger' },
+      rejectButtonProps: { severity: 'secondary', outlined: true },
+      accept: async () => {
+        if (await this.store.changerCouverture(null)) annoncer(this.toast, 'success', 'Couverture retirée.');
       },
     });
   }

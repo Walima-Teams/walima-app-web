@@ -43,13 +43,15 @@ export class CommandeStore {
     return this._lignes().find((l) => l.produitId === produitId)?.quantite ?? 0;
   }
 
-  ajouter(p: { id: string; nom: string; prix: number }): void {
+  /** Ajoute `combien` (1 par défaut, depuis la fiche produit) sans dépasser `QUANTITE_MAX`. */
+  ajouter(p: { id: string; nom: string; prix: number }, combien = 1): void {
     const n = this.quantite(p.id);
-    if (n >= QUANTITE_MAX) return;
+    const q = Math.min(QUANTITE_MAX, n + Math.max(1, Math.floor(combien) || 1));
+    if (q === n) return;
     this.changerPanier(
       n
-        ? this._lignes().map((l) => (l.produitId === p.id ? { ...l, quantite: n + 1 } : l))
-        : [...this._lignes(), { produitId: p.id, nom: p.nom, prix: p.prix, quantite: 1 }],
+        ? this._lignes().map((l) => (l.produitId === p.id ? { ...l, quantite: q } : l))
+        : [...this._lignes(), { produitId: p.id, nom: p.nom, prix: p.prix, quantite: q }],
     );
   }
 

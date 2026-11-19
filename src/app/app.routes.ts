@@ -22,6 +22,12 @@ export const routes: Routes = [
       ),
   },
   {
+    // Fiche d'un produit du lien partagé (28.21c) : adresse propre, partageable.
+    path: 'c/:id/p/:produitId',
+    loadComponent: () =>
+      import('./features/catalogue/presentation/produit-public-page').then((m) => m.ProduitPublicPage),
+  },
+  {
     // Suivi d'une commande sans compte (lien public, tâche 28.15).
     path: 'commande/:id',
     loadComponent: () =>

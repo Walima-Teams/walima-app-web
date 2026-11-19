@@ -86,6 +86,48 @@ describe('CatalogueStore.enregistrer', () => {
   });
 });
 
+describe('CatalogueStore couverture et catalogue public (28.21c)', () => {
+  it('nouvelle couverture : déposée comme une photo, puis la clé enregistrée', async () => {
+    const { store, http } = monter();
+    const p = store.changerCouverture(photo('couv.webp', 'image/webp'));
+    await attendre();
+    http.expectOne(`${API}/merchants/produits/photo-url`).flush(env({ url: 'https://seau.example/c', key: 'kyc/u/produits/c.webp' }));
+    await attendre();
+    http.expectOne('https://seau.example/c').flush(null);
+    await attendre();
+    const put = http.expectOne(`${API}/merchants/produits/couverture`);
+    expect(put.request.method).toBe('PUT');
+    expect(put.request.body).toEqual({ cle: 'kyc/u/produits/c.webp' });
+    put.flush(env({ cle: 'kyc/u/produits/c.webp', url: 'https://lecture/c' }));
+    expect(await p).toBe(true);
+    expect(store.couverture()).toEqual({ cle: 'kyc/u/produits/c.webp', url: 'https://lecture/c' });
+  });
+
+  it('retirer envoie null ; un mauvais fichier n’envoie rien', async () => {
+    const { store, http } = monter();
+    expect(await store.changerCouverture(photo('a.gif', 'image/gif'))).toBe(false);
+    http.expectNone(() => true);
+    const p = store.changerCouverture(null);
+    await attendre();
+    const put = http.expectOne(`${API}/merchants/produits/couverture`);
+    expect(put.request.body).toEqual({ cle: null });
+    put.flush(env({ cle: null, url: null }));
+    expect(await p).toBe(true);
+  });
+
+  it('grille puis fiche du même commerce : le catalogue n’est lu qu’une fois', async () => {
+    const { store, http } = monter();
+    const c = { commerce: { id: 'm1' }, categories: [], produits: [], meilleuresVentes: [] };
+    const p = store.chargerPublic('m1');
+    http.expectOne(`${API}/merchants/catalogue/m1`).flush(env(c));
+    await p;
+    await store.chargerPublic('m1');
+    http.expectNone(`${API}/merchants/catalogue/m1`);
+    void store.chargerPublic('m2');
+    http.expectOne(`${API}/merchants/catalogue/m2`);
+  });
+});
+
 describe('CatalogueStore catégories', () => {
   it('supprimer relit les catégories et les produits', async () => {
     const { store, http } = monter();

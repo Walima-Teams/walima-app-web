@@ -91,4 +91,19 @@ describe('CommandeStore', () => {
     store.ouvrir('m2');
     expect(store.nombre()).toBe(0);
   });
+
+  it('ajouter plusieurs depuis la fiche : additionné, borné à 99, jamais moins de 1', () => {
+    const { store } = monter();
+    store.ajouter(pain, 5);
+    expect(store.quantite('p1')).toBe(7);
+    expect(store.total()).toBe(7 * 2500 + 4000);
+    store.ajouter(lait, 500);
+    expect(store.quantite('p2')).toBe(99);
+    store.ajouter(lait, 3);
+    expect(store.quantite('p2')).toBe(99);
+    store.enlever('p1');
+    store.ajouter(pain, 0);
+    store.ajouter(pain, -4);
+    expect(store.quantite('p1')).toBe(8);
+  });
 });
