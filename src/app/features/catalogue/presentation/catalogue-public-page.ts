@@ -128,7 +128,7 @@ import { PanierPublic } from './panier-public';
                   } @else {
                     <span class="pas-photo" aria-hidden="true"></span>
                   }
-                  <div><strong>{{ p.nom }}</strong><span>{{ p.prix | number: '1.0-0' }} GNF</span></div>
+                  <div><strong>{{ p.nom }}</strong><span>{{ p.prixRemise | number: '1.0-0' }} GNF</span></div>
                 </a>
               }
             </aside>

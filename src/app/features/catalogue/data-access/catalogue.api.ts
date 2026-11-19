@@ -36,10 +36,22 @@ export interface ChampsProduit {
   active?: boolean;
 }
 
+/** Remise d'un produit (28.22b) : pourcentage (1–99) ou montant en GNF. */
+export interface Remise {
+  type: 'pourcentage' | 'montant';
+  valeur: number;
+}
+
 export interface ProduitPublic {
   id: string;
   nom: string;
+  /** Prix du catalogue, barré quand il y a une remise. */
   prix: number;
+  /** Ce que le client paie, calculé par le serveur (= `prix` sans remise). */
+  prixRemise: number;
+  remise: Remise | null;
+  /** Stock à zéro : on ne peut pas commander. */
+  enRupture: boolean;
   description: string | null;
   categorieId: string | null;
   photos: string[];

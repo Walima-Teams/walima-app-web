@@ -1,4 +1,4 @@
-import { CataloguePublic, ProduitPublic } from '../data-access/catalogue.api';
+import { CataloguePublic, ProduitPublic, Remise } from '../data-access/catalogue.api';
 
 /** Logique de la page publique (28.21c), sans Angular : filtres, tri, pages, pastilles. */
 
@@ -28,12 +28,18 @@ export function estNouveau(creeLe: string, maintenant = Date.now()): boolean {
   return Number.isFinite(t) && maintenant - t < JOURS_NOUVEAU * 86_400_000;
 }
 
+/** Filtres et tris sur le prix payé (remisé), celui affiché en grand. */
+/** Libellé court de la remise : « -15 % » ou « -500 GNF ». */
+export function libelleRemise(r: Remise): string {
+  return r.type === 'pourcentage' ? `-${r.valeur} %` : `-${r.valeur.toLocaleString('fr-FR').replace(/[  ]/g, ' ')} GNF`;
+}
+
 export function filtrer(produits: ProduitPublic[], f: Filtres): ProduitPublic[] {
   return produits.filter(
     (p) =>
       (f.categorieId === null || p.categorieId === f.categorieId) &&
-      (f.prixMin === null || p.prix >= f.prixMin) &&
-      (f.prixMax === null || p.prix <= f.prixMax),
+      (f.prixMin === null || p.prixRemise >= f.prixMin) &&
+      (f.prixMax === null || p.prixRemise <= f.prixMax),
   );
 }
 
@@ -41,9 +47,9 @@ export function trier(produits: ProduitPublic[], tri: Tri): ProduitPublic[] {
   const copie = [...produits];
   switch (tri) {
     case 'prix-croissant':
-      return copie.sort((a, b) => a.prix - b.prix);
+      return copie.sort((a, b) => a.prixRemise - b.prixRemise);
     case 'prix-decroissant':
-      return copie.sort((a, b) => b.prix - a.prix);
+      return copie.sort((a, b) => b.prixRemise - a.prixRemise);
     case 'nom':
       return copie.sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base' }));
     default:

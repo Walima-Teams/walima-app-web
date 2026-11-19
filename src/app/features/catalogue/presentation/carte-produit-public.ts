@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { montantEnLettres } from '../../../shared/montant-en-lettres';
 import { CommandeStore, QUANTITE_MAX } from '../../commande-publique/application/commande.store';
 import { ProduitPublic } from '../data-access/catalogue.api';
-import { estNouveau } from '../application/vitrine-boutique';
+import { estNouveau, libelleRemise } from '../application/vitrine-boutique';
 
 /** Carte d'un produit sur la page publique (grille ou liste) ; le nom et la photo ouvrent la fiche. */
 @Component({
@@ -27,6 +27,9 @@ import { estNouveau } from '../application/vitrine-boutique';
     h3 a { color: var(--wl-nuit); text-decoration: none; }
     h3 a:hover, h3 a:focus-visible { color: var(--wl-bleu); text-decoration: underline; }
     .prix { margin: 0; font-weight: 700; color: var(--wl-bleu); }
+    .avant { margin-left: .35rem; font-size: .8125rem; font-weight: 400; color: var(--wl-discret); }
+    .pastille.epuise { color: #fff; background: var(--wl-danger); }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .lettres { margin: 0; font-size: .75rem; color: var(--wl-discret); overflow-wrap: anywhere; }
     .desc { margin: .2rem 0 0; font-size: .8125rem; color: var(--wl-texte-doux); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     .action { display: flex; align-items: center; gap: .5rem; margin-top: auto; padding-top: .6rem; }
@@ -43,21 +46,34 @@ import { estNouveau } from '../application/vitrine-boutique';
           <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>
         </span>
       }
-      @if (nouveau()) {
+      @if (produit().enRupture) {
+        <span class="pastille epuise">ÉPUISÉ</span>
+      } @else if (produit().remise; as r) {
+        <span class="pastille">{{ libelleRemise(r) }}</span>
+      } @else if (nouveau()) {
         <span class="pastille">NOUVEAU</span>
       }
     </a>
     <div class="corps">
       <h3><a [routerLink]="lien()">{{ produit().nom }}</a></h3>
-      <p class="prix">{{ produit().prix | number: '1.0-0' }} GNF</p>
+      <p class="prix">
+        {{ produit().prixRemise | number: '1.0-0' }} GNF
+        @if (produit().remise; as r) {
+          <s class="avant"><span class="sr">au lieu de </span>{{ produit().prix | number: '1.0-0' }} GNF</s>
+        }
+      </p>
       <p class="lettres">{{ lettres() }}</p>
       @if (mode() === 'liste' && produit().description; as d) {
         <p class="desc">{{ d }}</p>
       }
       <div class="action">
-        <button type="button" class="wl-btn" (click)="panier.ajouter(produit())" [disabled]="panier.quantite(produit().id) >= max">
-          Ajouter au panier
-        </button>
+        @if (produit().enRupture) {
+          <button type="button" class="wl-btn" disabled>Épuisé</button>
+        } @else {
+          <button type="button" class="wl-btn" (click)="panier.ajouter({ id: produit().id, nom: produit().nom, prix: produit().prixRemise })" [disabled]="panier.quantite(produit().id) >= max">
+            Ajouter au panier
+          </button>
+        }
         @if (panier.quantite(produit().id); as n) {
           <span class="dans" aria-live="polite">{{ n }} au panier</span>
         }
@@ -72,6 +88,7 @@ export class CarteProduitPublic {
   protected readonly panier = inject(CommandeStore);
   protected readonly max = QUANTITE_MAX;
   protected readonly nouveau = computed(() => estNouveau(this.produit().creeLe));
-  protected readonly lettres = computed(() => montantEnLettres(this.produit().prix));
+  protected readonly lettres = computed(() => montantEnLettres(this.produit().prixRemise));
+  protected readonly libelleRemise = libelleRemise;
   protected readonly lien = computed(() => ['/c', this.merchantId(), 'p', this.produit().id]);
 }

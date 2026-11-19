@@ -3,6 +3,7 @@ import { CataloguePublic, ProduitPublic } from '../data-access/catalogue.api';
 import {
   estNouveau,
   filtrer,
+  libelleRemise,
   lieu,
   lirePrix,
   meilleuresVentes,
@@ -15,6 +16,9 @@ const p = (id: string, nom: string, prix: number, categorieId: string | null, cr
   id,
   nom,
   prix,
+  prixRemise: prix,
+  remise: null,
+  enRupture: false,
   categorieId,
   creeLe,
   description: null,
@@ -40,6 +44,15 @@ describe('vitrine de la boutique (28.21c)', () => {
     expect(trier(tous, 'nom').map((x) => x.nom)).toEqual(['Éponge', 'Pagne', 'Riz', 'sucre']);
     expect(trier(tous, 'recents').map((x) => x.id)).toEqual(['2', '4', '1', '3']);
     expect(tous.map((x) => x.id)).toEqual(['1', '2', '3', '4']);
+  });
+
+  it('remise (28.22b) : filtre et tri sur le prix payé ; libellé court', () => {
+    // Riz à 150 000 remisé à 10 000 : passe sous le sucre.
+    const rizRemise = { ...riz, prixRemise: 10000, remise: { type: 'montant' as const, valeur: 140000 } };
+    expect(trier([rizRemise, sucre], 'prix-croissant').map((x) => x.id)).toEqual(['1', '2']);
+    expect(filtrer([rizRemise, sucre], { categorieId: null, prixMin: null, prixMax: 15000 })).toEqual([rizRemise]);
+    expect(libelleRemise({ type: 'pourcentage', valeur: 15 })).toBe('-15 %');
+    expect(libelleRemise({ type: 'montant', valeur: 140000 })).toBe('-140 000 GNF');
   });
 
   it('pages : bornées, au moins une', () => {

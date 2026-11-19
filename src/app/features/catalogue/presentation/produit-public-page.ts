@@ -7,7 +7,7 @@ import { montantEnLettres } from '../../../shared/montant-en-lettres';
 import { libelleActivite } from '../../commerce/data-access/activites';
 import { CommandeStore, QUANTITE_MAX } from '../../commande-publique/application/commande.store';
 import { CatalogueStore } from '../application/catalogue.store';
-import { lieu, similaires } from '../application/vitrine-boutique';
+import { libelleRemise, lieu, similaires } from '../application/vitrine-boutique';
 import { CarteProduitPublic } from './carte-produit-public';
 import { Etape, HerosBoutique } from './heros-boutique';
 import { PanierPublic } from './panier-public';
@@ -40,6 +40,10 @@ import { PanierPublic } from './panier-public';
     h2 { margin: 0; font-size: clamp(1.4rem, 2.6vw, 1.9rem); line-height: 1.2; color: var(--wl-nuit); overflow-wrap: anywhere; }
     .prix { margin: 0; font-size: 1.5rem; font-weight: 700; color: var(--wl-bleu); }
     .lettres { margin: -.5rem 0 0; font-size: .85rem; color: var(--wl-discret); overflow-wrap: anywhere; }
+    .avant { margin-left: .5rem; font-size: 1rem; font-weight: 400; color: var(--wl-discret); }
+    .remise { margin-left: .5rem; padding: .15rem .5rem; font-size: .75rem; color: var(--wl-nuit); background: var(--wl-or); border-radius: .3rem; vertical-align: middle; }
+    .epuise { margin: 0; padding: .6rem .8rem; font-weight: 600; color: var(--wl-danger); background: var(--wl-danger-fond); border-radius: .5rem; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .resume { margin: 0; color: var(--wl-texte-doux); line-height: 1.65; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
     .achat { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding-top: .4rem; }
     .quantite { display: inline-flex; align-items: center; border: 1px solid var(--wl-bordure); border-radius: .5rem; }
@@ -111,8 +115,17 @@ import { PanierPublic } from './panier-public';
                   <p class="categorie"><a [routerLink]="['/c', c.commerce.id]" [queryParams]="{ categorie: k.id }">{{ k.nom }}</a></p>
                 }
                 <h2 id="nom-produit">{{ p.nom }}</h2>
-                <p class="prix">{{ p.prix | number: '1.0-0' }} GNF</p>
-                <p class="lettres">{{ lettres(p.prix) }}</p>
+                <p class="prix">
+                  {{ p.prixRemise | number: '1.0-0' }} GNF
+                  @if (p.remise; as r) {
+                    <s class="avant"><span class="sr">au lieu de </span>{{ p.prix | number: '1.0-0' }} GNF</s>
+                    <span class="remise">{{ libelleRemise(r) }}</span>
+                  }
+                </p>
+                <p class="lettres">{{ lettres(p.prixRemise) }}</p>
+                @if (p.enRupture) {
+                  <p class="epuise" role="status">Épuisé : ce produit n'est plus disponible pour le moment.</p>
+                }
                 @if (p.description) {
                   <p class="resume">{{ p.description }}</p>
                 }
@@ -122,8 +135,8 @@ import { PanierPublic } from './panier-public';
                     <output aria-live="polite" [attr.aria-label]="'Quantité : ' + quantite()">{{ quantite() }}</output>
                     <button type="button" (click)="quantite.set(quantite() + 1)" [disabled]="quantite() >= reste()" aria-label="Une de plus">+</button>
                   </div>
-                  <button type="button" class="wl-btn" (click)="ajouter()" [disabled]="reste() < 1">Ajouter au panier</button>
-                  <button type="button" class="wl-btn wl-btn-or" (click)="acheter()" [disabled]="reste() < 1 && !panier.quantite(p.id)">Acheter maintenant</button>
+                  <button type="button" class="wl-btn" (click)="ajouter()" [disabled]="p.enRupture || reste() < 1">Ajouter au panier</button>
+                  <button type="button" class="wl-btn wl-btn-or" (click)="acheter()" [disabled]="p.enRupture || (reste() < 1 && !panier.quantite(p.id))">Acheter maintenant</button>
                 </div>
                 @if (panier.quantite(p.id); as n) {
                   <p class="dans" aria-live="polite">{{ n }} dans votre panier</p>
@@ -272,8 +285,8 @@ export class ProduitPublicPage {
 
   protected ajouter(): boolean {
     const p = this.produit();
-    if (!p || this.reste() < 1) return false;
-    this.panier.ajouter(p, Math.min(this.quantite(), this.reste()));
+    if (!p || p.enRupture || this.reste() < 1) return false;
+    this.panier.ajouter({ id: p.id, nom: p.nom, prix: p.prixRemise }, Math.min(this.quantite(), this.reste()));
     this.quantite.set(1);
     return true;
   }
@@ -283,6 +296,8 @@ export class ProduitPublicPage {
     this.ajouter();
     this.panierPublic()?.montrer();
   }
+
+  protected readonly libelleRemise = libelleRemise;
 
   protected lettres(n: number): string {
     return montantEnLettres(n);
