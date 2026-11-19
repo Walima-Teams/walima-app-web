@@ -71,7 +71,9 @@
 .wl-aide { font-size: .75rem; color: var(--wl-discret); }
 .wl-erreur { padding: .7rem .9rem; font-size: .8125rem; color: var(--wl-danger); background: var(--wl-danger-fond); border-radius: var(--wl-rayon-champ); }
 .wl-succes { padding: .7rem .9rem; font-size: .8125rem; color: var(--wl-ok); background: var(--wl-ok-fond); border-radius: var(--wl-rayon-champ); }
-
+/* Encarts d'un état qui dure (retrait fermé, pièce expirée…) ; les retours d'action, eux, sont des toasts */
+.wl-attention { padding: .7rem .9rem; font-size: .8125rem; color: var(--wl-attention); background: var(--wl-attention-fond); border-radius: var(--wl-rayon-champ); }
+.wl-info { padding: .7rem .9rem; font-size: .8125rem; color: var(--wl-bleu); background: rgb(27 68 188 / .08); border-radius: var(--wl-rayon-champ); }
 /* Cartes, pastilles d'état, tableaux */
 .wl-carte { padding: 1.5rem; background: var(--wl-surface); border-radius: var(--wl-rayon-carte); box-shadow: var(--wl-ombre-carte); }
 .wl-carte-bleue { color: #fff; background: var(--wl-degrade-bandeau); }
@@ -107,6 +109,12 @@
 .wl-page { display: grid; gap: 1.5rem; max-width: 64rem; margin-inline: auto; }
 .wl-page-titre { margin: 0; font-size: clamp(1.5rem, 3vw, 1.9rem); font-weight: 700; color: var(--wl-texte); }
 .wl-page-sous { margin: .3rem 0 0; font-size: .9rem; color: var(--wl-texte-doux); }
+/* En-tête de page en héros : style du bandeau final de la vitrine (« Lancez-vous »), aligné à gauche */
+.wl-page > header:first-child { padding: 2rem 2.25rem; color: #fff; background: radial-gradient(50% 120% at 90% 0, rgb(27 68 188 / .7), transparent 70%), var(--wl-nuit); border-radius: 1.5rem; box-shadow: var(--wl-ombre-carte); }
+.wl-page > header:first-child .wl-page-titre { color: #fff; }
+.wl-page > header:first-child .wl-page-sous { color: rgb(255 255 255 / .75); }
+.wl-page > header:first-child .p-button-outlined { color: #fff; background: transparent; border: 2px solid rgb(255 255 255 / .5); }
+@media (max-width: 40rem) { .wl-page > header:first-child { padding: 1.4rem 1.25rem; border-radius: 1.25rem; } }
 .wl-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.25rem; }
 .wl-carte-titre { margin: 0 0 .75rem; font-size: 1.0625rem; font-weight: 700; color: var(--wl-texte); }
 .wl-etiquette { margin: 0; font-size: .75rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--wl-discret); }

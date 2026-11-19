@@ -8,8 +8,8 @@ import { ReclamationRecue, ReclamationsApi } from '../data-access/reclamations.a
 export class ReclamationsStore {
   private readonly api = inject(ReclamationsApi);
   private readonly _liste = signal<ReclamationRecue[] | null>(null);
-  private readonly _erreur = signal<string | null>(null);
-  private readonly _info = signal<string | null>(null);
+  private readonly _erreur = signal<string | null>(null, { equal: () => false }); // chaque retour redevient un toast
+  private readonly _info = signal<string | null>(null, { equal: () => false }); // chaque retour redevient un toast
   private readonly _occupe = signal(false);
 
   readonly liste = this._liste.asReadonly();

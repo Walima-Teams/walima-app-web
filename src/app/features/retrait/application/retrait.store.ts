@@ -21,7 +21,7 @@ export class RetraitStore {
   private readonly _possibilites = signal<Possibilites | null>(null);
   private readonly _disponible = signal<number | null>(null);
   private readonly _verification = signal<VerificationRetrait | null>(null);
-  private readonly _erreur = signal<string | null>(null);
+  private readonly _erreur = signal<string | null>(null, { equal: () => false }); // chaque retour redevient un toast
   private readonly _occupe = signal(false);
   private readonly _fait = signal<number | null>(null);
   private demande: DemandeRetrait | null = null;

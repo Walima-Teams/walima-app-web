@@ -19,7 +19,7 @@ export class PortefeuilleStore {
   private readonly _solde = signal<Solde | null>(null);
   private readonly _mouvements = signal<Mouvement[]>([]);
   private readonly _total = signal(0);
-  private readonly _erreur = signal<string | null>(null);
+  private readonly _erreur = signal<string | null>(null, { equal: () => false }); // chaque retour redevient un toast
   private readonly _occupe = signal(false);
   private page = 0;
 

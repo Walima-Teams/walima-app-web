@@ -15,7 +15,7 @@ export class CatalogueStore {
   private readonly _produits = signal<Produit[]>([]);
   private readonly _commerceId = signal<string | null>(null);
   private readonly _public = signal<CataloguePublic | null>(null);
-  private readonly _erreur = signal<string | null>(null);
+  private readonly _erreur = signal<string | null>(null, { equal: () => false }); // chaque retour redevient un toast
   private readonly _occupe = signal(false);
 
   readonly produits = this._produits.asReadonly();

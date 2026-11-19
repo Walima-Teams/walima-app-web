@@ -1,24 +1,22 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { DatePipe, DecimalPipe, formatNumber } from '@angular/common';
+import { Component, LOCALE_ID, OnInit, inject } from '@angular/core';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { MessageModule } from 'primeng/message';
 import { ProgressBarModule } from 'primeng/progressbar';
 import { TagModule } from 'primeng/tag';
 import { EpargneStore } from '../application/epargne.store';
+import { annoncer, toasterRetours } from '../../../shared/retours';
 
 @Component({
   selector: 'app-epargne-page',
-  imports: [DatePipe, DecimalPipe, ButtonModule, InputTextModule, MessageModule, ProgressBarModule, TagModule],
+  imports: [DatePipe, DecimalPipe, ButtonModule, InputTextModule, ProgressBarModule, TagModule],
   template: `
     <div class="wl-page">
       <header>
         <h1 class="wl-page-titre">Mon épargne</h1>
         <p class="wl-page-sous">Vos objectifs d'épargne et vos dépôts.</p>
       </header>
-      @if (store.erreur(); as e) {
-        <p-message severity="error" [text]="e" role="alert" />
-      }
       @if (store.objectifs().length === 0 && !store.occupe() && !store.erreur()) {
         <p class="wl-vide">Vous n'avez encore aucun objectif d'épargne.</p>
       }
@@ -49,9 +47,6 @@ import { EpargneStore } from '../application/epargne.store';
                         [label]="store.depotEnCours() === o.id ? 'Dépôt…' : 'Déposer'"></button>
               </form>
             }
-            @if (store.depots()[o.id]; as d) {
-              <p-message severity="success" role="status" [text]="'Dépôt de ' + (d | number: '1.0-0') + ' GNF enregistré.'" />
-            }
           </section>
         }
       </div>
@@ -73,6 +68,12 @@ import { EpargneStore } from '../application/epargne.store';
 })
 export class EpargnePage implements OnInit {
   protected readonly store = inject(EpargneStore);
+  private readonly toast = inject(MessageService);
+  private readonly locale = inject(LOCALE_ID);
+
+  constructor() {
+    toasterRetours(this.store.erreur);
+  }
 
   protected pourcentage(actuel: number, cible: number): number {
     return cible > 0 ? Math.min(100, Math.round((actuel / cible) * 100)) : 0;
@@ -80,7 +81,12 @@ export class EpargnePage implements OnInit {
 
   protected deposer(e: Event, planId: string, montant: HTMLInputElement): void {
     e.preventDefault();
-    void this.store.deposer(planId, Number(montant.value)).then((ok) => ok && (montant.value = ''));
+    void this.store.deposer(planId, Number(montant.value)).then((ok) => {
+      if (!ok) return;
+      montant.value = '';
+      const d = this.store.depots()[planId] ?? 0;
+      annoncer(this.toast, 'success', `Dépôt de ${formatNumber(d, this.locale, '1.0-0')} GNF enregistré.`);
+    });
   }
 
   protected creer(
@@ -99,7 +105,9 @@ export class EpargnePage implements OnInit {
         targetDate: date.value,
       })
       .then((ok) => {
-        if (ok) [nom, objectif, versement, date].forEach((i) => (i.value = ''));
+        if (!ok) return;
+        annoncer(this.toast, 'success', `Objectif « ${nom.value.trim()} » créé.`);
+        [nom, objectif, versement, date].forEach((i) => (i.value = ''));
       });
   }
 

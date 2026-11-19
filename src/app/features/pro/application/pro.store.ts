@@ -12,8 +12,8 @@ export class ProStore {
   private readonly _etat = signal<EtatPro | null>(null);
   private readonly _promotions = signal<EtatPromotions | null>(null);
   private readonly _attestation = signal<Attestation | null>(null);
-  private readonly _erreur = signal<string | null>(null);
-  private readonly _info = signal<string | null>(null);
+  private readonly _erreur = signal<string | null>(null, { equal: () => false }); // chaque retour redevient un toast
+  private readonly _info = signal<string | null>(null, { equal: () => false }); // chaque retour redevient un toast
   private readonly _occupe = signal(false);
 
   readonly etat = this._etat.asReadonly();

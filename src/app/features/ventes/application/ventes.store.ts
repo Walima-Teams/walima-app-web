@@ -34,7 +34,7 @@ async function motifExport(e: unknown): Promise<string> {
 export class VentesStore {
   private readonly api = inject(VentesApi);
   private readonly _donnees = signal<PageVentes | null>(null);
-  private readonly _erreur = signal<string | null>(null);
+  private readonly _erreur = signal<string | null>(null, { equal: () => false }); // chaque retour redevient un toast
   private readonly _occupe = signal(false);
   private periode = { du: '', au: '' };
 

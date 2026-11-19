@@ -1,30 +1,25 @@
-import { DecimalPipe } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { DecimalPipe, formatNumber } from '@angular/common';
+import { Component, LOCALE_ID, OnInit, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { RetraitStore } from '../application/retrait.store';
+import { Etat, annoncer, annoncerEtat, toasterRetours } from '../../../shared/retours';
 
 @Component({
   selector: 'app-retrait-page',
-  imports: [DecimalPipe, FormsModule, ButtonModule, InputTextModule, MessageModule, SelectModule],
+  imports: [DecimalPipe, FormsModule, ButtonModule, InputTextModule, SelectModule],
   template: `
     <div class="wl-page">
       <header>
         <h1 class="wl-page-titre">Retirer vers le mobile money</h1>
         <p class="wl-page-sous">Envoyez de l'argent de votre solde vers votre numéro mobile money.</p>
       </header>
-      @if (store.erreur(); as e) {
-        <p-message severity="error" [text]="e" role="alert" />
-      }
-      @if (store.fait(); as f) {
-        <p-message severity="success" role="status" [text]="'Retrait de ' + (f | number: '1.0-0') + ' GNF lancé.'" />
-      }
       @if (store.possibilites(); as p) {
         @if (!p.ouvert) {
-          <p-message severity="warn" [text]="p.raisonFermeture ?? 'Le retrait est fermé pour le moment.'" />
+          <p class="wl-attention" role="status">{{ fermeture()?.texte }}</p>
         } @else {
           <div class="wl-grille">
             @if (store.disponible() !== null) {
@@ -87,7 +82,20 @@ import { RetraitStore } from '../application/retrait.store';
 })
 export class RetraitPage implements OnInit {
   protected readonly store = inject(RetraitStore);
+  private readonly toast = inject(MessageService);
+  private readonly locale = inject(LOCALE_ID);
   protected canal = '';
+
+  /** Retrait fermé : encart à la place du formulaire, et toast à l'arrivée. */
+  protected readonly fermeture = computed<Etat | null>(() => {
+    const p = this.store.possibilites();
+    return p && !p.ouvert ? { gravite: 'warn', texte: p.raisonFermeture ?? 'Le retrait est fermé pour le moment.' } : null;
+  });
+
+  constructor() {
+    toasterRetours(this.store.erreur);
+    annoncerEtat(this.fermeture);
+  }
 
   protected verifier(e: Event, canalParDefaut: string, numero: HTMLInputElement, montant: HTMLInputElement): void {
     e.preventDefault();
@@ -100,7 +108,11 @@ export class RetraitPage implements OnInit {
 
   protected confirmer(e: Event, pin: HTMLInputElement): void {
     e.preventDefault();
-    void this.store.confirmer(pin.value).then(() => (pin.value = ''));
+    void this.store.confirmer(pin.value).then((ok) => {
+      pin.value = '';
+      const f = this.store.fait();
+      if (ok && f !== null) annoncer(this.toast, 'success', `Retrait de ${formatNumber(f, this.locale, '1.0-0')} GNF lancé.`);
+    });
   }
 
   ngOnInit(): void {

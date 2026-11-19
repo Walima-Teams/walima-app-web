@@ -1,19 +1,18 @@
 import { Component, inject } from '@angular/core';
-import { MessageModule } from 'primeng/message';
 import { CommerceStore } from '../application/commerce.store';
+import { toasterRetours } from '../../../shared/retours';
 
 /** Compte sans commerce actif : explique comment le devenir (la candidature se fait dans l'app). */
 @Component({
   selector: 'app-devenir-marchand-page',
-  imports: [MessageModule],
   template: `
     <div class="wl-page">
       <header>
         <h1 class="wl-page-titre">Mon commerce</h1>
         <p class="wl-page-sous">Encaissez vos clients par QR et suivez vos ventes.</p>
       </header>
-      @if (store.erreur(); as e) {
-        <p-message severity="error" [text]="e" role="alert" />
+      @if (store.erreur()) {
+        <p class="wl-doux">Ton commerce n'a pas pu être chargé.</p>
       } @else if (store.profil(); as p) {
         <section class="wl-carte">
           <h2 class="wl-carte-titre">« {{ p.businessName }} » n'est pas actif</h2>
@@ -37,4 +36,8 @@ import { CommerceStore } from '../application/commerce.store';
 })
 export class DevenirMarchandPage {
   protected readonly store = inject(CommerceStore);
+
+  constructor() {
+    toasterRetours(this.store.erreur);
+  }
 }

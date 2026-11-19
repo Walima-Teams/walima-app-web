@@ -7,7 +7,7 @@ import { EpargneApi, NouvelObjectif, Objectif } from '../data-access/epargne.api
 export class EpargneStore {
   private readonly api = inject(EpargneApi);
   private readonly _objectifs = signal<Objectif[]>([]);
-  private readonly _erreur = signal<string | null>(null);
+  private readonly _erreur = signal<string | null>(null, { equal: () => false }); // chaque retour redevient un toast
   private readonly _occupe = signal(false);
   /** Objectif dont le dépôt part : bloque le double clic. */
   private readonly _depot = signal<string | null>(null);

@@ -1,12 +1,13 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe, DecimalPipe, formatDate } from '@angular/common';
+import { Component, LOCALE_ID, OnInit, computed, inject } from '@angular/core';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { MessageModule } from 'primeng/message';
 import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
 import { DossierStore } from '../application/dossier.store';
 import { EtatElement } from '../data-access/dossier.api';
+import { Etat, annoncer, annoncerEtat, toasterRetours } from '../../../shared/retours';
 
 const ETATS: Record<EtatElement, { texte: string; severite: 'success' | 'info' | 'warn' | 'danger' | 'secondary' }> = {
   valide: { texte: 'Validé', severite: 'success' },
@@ -20,19 +21,13 @@ const ETATS: Record<EtatElement, { texte: string; severite: 'success' | 'info' |
 /** Dossier du marchand : état de chaque pièce, dépôt, demande de palier, contestation d'une suspension. */
 @Component({
   selector: 'app-dossier-page',
-  imports: [DatePipe, DecimalPipe, ButtonModule, InputTextModule, MessageModule, TagModule, TextareaModule],
+  imports: [DatePipe, DecimalPipe, ButtonModule, InputTextModule, TagModule, TextareaModule],
   template: `
     <div class="wl-page">
       <header>
         <h1 class="wl-page-titre">Mon dossier</h1>
         <p class="wl-page-sous">L'état de vos pièces, votre palier et vos demandes. La candidature se fait dans l'application.</p>
       </header>
-      @if (store.erreur(); as e) {
-        <p-message severity="error" [text]="e" role="alert" />
-      }
-      @if (store.info(); as i) {
-        <p-message severity="success" [text]="i" role="status" />
-      }
       @if (store.dossier(); as d) {
         @if (d.commerce; as c) {
           @if (c.status === 'suspended') {
@@ -46,8 +41,8 @@ const ETATS: Record<EtatElement, { texte: string; severite: 'success' | 'info' |
               </div>
             </section>
           }
-          @for (p of c.piecesExpirees; track p.type) {
-            <p-message severity="warn" role="alert" [text]="p.libelle + ' expirée le ' + (p.expireLe | date: 'dd/MM/yyyy') + ' : renvoyez-la.'" />
+          @for (t of expirees(); track t) {
+            <p class="wl-attention" role="status">{{ t }}</p>
           }
         }
 
@@ -87,9 +82,7 @@ const ETATS: Record<EtatElement, { texte: string; severite: 'success' | 'info' |
                   </div>
                 }
               </div>
-            }
-            @if (choixInvalide()) { <p-message severity="error" role="alert" text="Choisissez au moins la photo recto." /> }
-          </section>
+            }          </section>
 
           <section class="wl-carte">
             <h2 class="wl-carte-titre">Palier</h2>
@@ -115,7 +108,23 @@ const ETATS: Record<EtatElement, { texte: string; severite: 'success' | 'info' |
 })
 export class DossierPage implements OnInit {
   protected readonly store = inject(DossierStore);
-  protected readonly choixInvalide = signal(false);
+  private readonly toast = inject(MessageService);
+  private readonly locale = inject(LOCALE_ID);
+
+  /** Pièces expirées : un encart chacune, et un toast à l'arrivée sur la page. */
+  protected readonly expirees = computed(() =>
+    (this.store.dossier()?.commerce?.piecesExpirees ?? []).map(
+      (p) => `${p.libelle} expirée le ${formatDate(p.expireLe, 'dd/MM/yyyy', this.locale)} : renvoyez-la.`,
+    ),
+  );
+  private readonly etatExpirees = computed<Etat | null>(() =>
+    this.expirees().length ? { gravite: 'warn', texte: this.expirees().join(' ') } : null,
+  );
+
+  constructor() {
+    toasterRetours(this.store.erreur, this.store.info);
+    annoncerEtat(this.etatExpirees);
+  }
 
   /** Rang d'un palier = sa place dans la liste du serveur (du plus bas au plus haut). */
   private readonly rang = (code: string) => this.store.dossier()?.paliers.findIndex((p) => p.code === code) ?? -1;
@@ -147,14 +156,10 @@ export class DossierPage implements OnInit {
   }
 
   protected async envoyer(type: string, ligne: HTMLElement): Promise<void> {
-    this.choixInvalide.set(false);
     const champ = (nom: string) => ligne.querySelector<HTMLInputElement>(`input[name="${nom}"]`);
     const [recto, verso, numero, delivre] = [champ('recto')!, champ('verso')!, champ('numero'), champ('delivre')];
     const photo = recto.files?.[0];
-    if (!photo) {
-      this.choixInvalide.set(true);
-      return;
-    }
+    if (!photo) return annoncer(this.toast, 'error', 'Choisissez au moins la photo recto.');
     const ok = await this.store.envoyerPiece(
       { type, numero: numero?.value.trim() || undefined, delivreLe: delivre?.value || undefined },
       photo,

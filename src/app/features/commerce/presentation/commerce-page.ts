@@ -1,11 +1,12 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { CommerceStore } from '../application/commerce.store';
+import { Etat, annoncer, annoncerEtat, toasterRetours } from '../../../shared/retours';
 
 const ACTIVITES = [
   { code: 'alimentation', nom: 'Alimentation' },
@@ -21,16 +22,13 @@ const ACTIVITES = [
 /** Profil du commerce : lecture, modification et envoi de photos (sans GPS : un agent les valide, 30.1b). */
 @Component({
   selector: 'app-commerce-page',
-  imports: [FormsModule, ButtonModule, InputTextModule, MessageModule, SelectModule, TextareaModule],
+  imports: [FormsModule, ButtonModule, InputTextModule, SelectModule, TextareaModule],
   template: `
     <div class="wl-page">
       <header>
         <h1 class="wl-page-titre">Mon commerce</h1>
         <p class="wl-page-sous">Les informations que vos clients voient, et les photos de votre commerce.</p>
       </header>
-      @if (store.erreur(); as e) {
-        <p-message severity="error" [text]="e" role="alert" />
-      }
       @if (store.profil(); as p) {
         <section class="wl-carte">
           <h2 class="wl-carte-titre">Photos du commerce</h2>
@@ -38,19 +36,13 @@ const ACTIVITES = [
             <img [src]="p.photoUrl" alt="Photo de mon commerce" style="width: 10rem; border-radius: .75rem; margin-bottom: 1rem" />
           }
           @if (store.photosEnAttente(); as a) {
-            @if (a.statut === 'refuse') {
-              <p-message severity="error" role="alert" [text]="'Photos refusées : ' + a.motif + '. Tes photos actuelles restent affichées ; renvoie-en.'" />
-            } @else {
-              <p-message severity="info" role="status" text="Nouvelles photos en attente de validation par un agent ; tes photos actuelles restent affichées." />
-            }
+            <p [class]="a.statut === 'refuse' ? 'wl-erreur' : 'wl-info'" role="status">{{ etatPhotos()?.texte }}</p>
           }
           <p class="wl-doux">Choisis de 2 à 5 photos (la première est la vitrine). Pour une photo prise sur place avec ta position, utilise l'application.</p>
           <div class="wl-actions" style="margin-top: .75rem">
             <input #fichiers type="file" accept="image/*" multiple class="wl-saisie" style="width: auto" />
             <button pButton type="button" label="Envoyer les photos" [disabled]="store.occupe()" (click)="envoyerPhotos(fichiers)"></button>
           </div>
-          @if (choixInvalide()) { <p-message severity="error" role="alert" text="Choisis de 2 à 5 photos." /> }
-          @if (photosEnvoyees()) { <p-message severity="success" role="status" text="Envoyées : un agent doit les valider." /> }
         </section>
 
         <section class="wl-carte">
@@ -75,9 +67,7 @@ const ACTIVITES = [
               <textarea pTextarea #description maxlength="300" rows="3">{{ p.metadata?.description ?? '' }}</textarea>
             </label>
             <div class="wl-actions">
-              <button pButton type="submit" label="Enregistrer" [disabled]="store.occupe()"></button>
-              @if (enregistre()) { <p-message severity="success" role="status" text="Enregistré." /> }
-            </div>
+              <button pButton type="submit" label="Enregistrer" [disabled]="store.occupe()"></button>            </div>
           </form>
         </section>
       }
@@ -88,10 +78,20 @@ export class CommercePage implements OnInit {
   protected readonly store = inject(CommerceStore);
   protected readonly activites = ACTIVITES;
   protected readonly activite = signal<string | null>(null);
-  protected readonly enregistre = signal(false);
+  private readonly toast = inject(MessageService);
+  /** Photos refusées ou en attente : encart dans la carte et toast à l'arrivée. */
+  protected readonly etatPhotos = computed<Etat | null>(() => {
+    const a = this.store.photosEnAttente();
+    if (!a) return null;
+    return a.statut === 'refuse'
+      ? { gravite: 'error', texte: `Photos refusées : ${a.motif}. Tes photos actuelles restent affichées ; renvoie-en.` }
+      : { gravite: 'info', texte: 'Nouvelles photos en attente de validation par un agent ; tes photos actuelles restent affichées.' };
+  });
 
-  protected readonly photosEnvoyees = signal(false);
-  protected readonly choixInvalide = signal(false);
+  constructor() {
+    toasterRetours(this.store.erreur);
+    annoncerEtat(this.etatPhotos);
+  }
 
   ngOnInit(): void {
     void this.store.charger();
@@ -99,16 +99,11 @@ export class CommercePage implements OnInit {
   }
 
   protected async envoyerPhotos(champ: HTMLInputElement): Promise<void> {
-    this.photosEnvoyees.set(false);
-    this.choixInvalide.set(false);
     const fichiers = Array.from(champ.files ?? []);
-    if (fichiers.length < 2 || fichiers.length > 5) {
-      this.choixInvalide.set(true);
-      return;
-    }
-    const ok = await this.store.envoyerPhotos(fichiers);
-    if (ok) champ.value = '';
-    this.photosEnvoyees.set(ok);
+    if (fichiers.length < 2 || fichiers.length > 5) return annoncer(this.toast, 'error', 'Choisis de 2 à 5 photos.');
+    if (!(await this.store.envoyerPhotos(fichiers))) return;
+    champ.value = '';
+    annoncer(this.toast, 'success', 'Envoyées : un agent doit les valider.');
   }
 
   protected async enregistrer(
@@ -124,7 +119,6 @@ export class CommercePage implements OnInit {
     horaires: HTMLInputElement,
   ): Promise<void> {
     e.preventDefault();
-    this.enregistre.set(false);
     const ok = await this.store.enregistrer({
       businessName: nom.value.trim(),
       activityType: this.activite() ?? activiteParDefaut,
@@ -136,6 +130,6 @@ export class CommercePage implements OnInit {
       description: description.value,
       horaires: horaires.value,
     });
-    this.enregistre.set(ok);
+    if (ok) annoncer(this.toast, 'success', 'Enregistré.');
   }
 }

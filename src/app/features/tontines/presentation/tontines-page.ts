@@ -1,25 +1,23 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { DatePipe, DecimalPipe, formatNumber } from '@angular/common';
+import { Component, LOCALE_ID, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
 import { TontinesStore } from '../application/tontines.store';
+import { annoncer, toasterRetours } from '../../../shared/retours';
 
 @Component({
   selector: 'app-tontines-page',
-  imports: [DatePipe, DecimalPipe, FormsModule, ButtonModule, InputTextModule, MessageModule, SelectModule, TagModule],
+  imports: [DatePipe, DecimalPipe, FormsModule, ButtonModule, InputTextModule, SelectModule, TagModule],
   template: `
     <div class="wl-page">
       <header>
         <h1 class="wl-page-titre">Mes tontines</h1>
         <p class="wl-page-sous">Cotisez avec votre groupe et créez de nouvelles tontines.</p>
       </header>
-      @if (store.erreur(); as e) {
-        <p-message severity="error" [text]="e" role="alert" />
-      }
       @if (store.lignes().length === 0 && !store.occupe() && !store.erreur()) {
         <p class="wl-vide">Vous n'êtes dans aucune tontine.</p>
       }
@@ -52,10 +50,6 @@ import { TontinesStore } from '../application/tontines.store';
                         [label]="store.cotisationEnCours() === t.id ? 'Paiement…' : 'Cotiser'"></button>
               </form>
             }
-            @if (store.recus()[t.id]; as r) {
-              <p-message severity="success" role="status" styleClass="wl-doux"
-                [text]="'Cotisation réglée : ' + (r.amountDebited | number: '1.0-0') + ' GNF débités (tour ' + r.cycleNumber + ').'" />
-            }
           </section>
         }
       </div>
@@ -87,10 +81,23 @@ export class TontinesPage implements OnInit {
     { valeur: 'quotidienne', libelle: 'Chaque jour' },
   ];
   protected frequence = 'mensuelle';
+  private readonly toast = inject(MessageService);
+  private readonly locale = inject(LOCALE_ID);
+
+  constructor() {
+    toasterRetours(this.store.erreur);
+  }
 
   protected cotiser(e: Event, groupId: string, pin: HTMLInputElement): void {
     e.preventDefault();
-    void this.store.cotiser(groupId, pin.value).then(() => (pin.value = ''));
+    const avant = this.store.recus()[groupId];
+    void this.store.cotiser(groupId, pin.value).then(() => {
+      pin.value = '';
+      const r = this.store.recus()[groupId];
+      if (!r || r === avant) return; // échec : l'erreur du store est déjà en toast
+      const montant = formatNumber(r.amountDebited, this.locale, '1.0-0');
+      annoncer(this.toast, 'success', `Cotisation réglée : ${montant} GNF débités (tour ${r.cycleNumber}).`);
+    });
   }
 
   protected creer(
@@ -111,6 +118,7 @@ export class TontinesPage implements OnInit {
       })
       .then((ok) => {
         if (ok) {
+          annoncer(this.toast, 'success', `Groupe « ${nom.value.trim()} » créé.`);
           nom.value = '';
           montant.value = '';
         }

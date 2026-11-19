@@ -1,22 +1,19 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
-import { MessageModule } from 'primeng/message';
 import { TableModule } from 'primeng/table';
 import { PortefeuilleStore } from '../application/portefeuille.store';
+import { toasterRetours } from '../../../shared/retours';
 
 @Component({
   selector: 'app-portefeuille-page',
-  imports: [DatePipe, DecimalPipe, ButtonModule, MessageModule, TableModule],
+  imports: [DatePipe, DecimalPipe, ButtonModule, TableModule],
   template: `
     <div class="wl-page">
       <header>
         <h1 class="wl-page-titre">Mon solde</h1>
         <p class="wl-page-sous">Votre argent disponible et l'historique de vos opérations.</p>
       </header>
-      @if (store.erreur(); as e) {
-        <p-message severity="error" [text]="e" role="alert" />
-      }
       @if (store.solde(); as s) {
         <div class="wl-grille">
           <section class="wl-carte wl-carte-bleue wl-anim-z">
@@ -64,6 +61,10 @@ import { PortefeuilleStore } from '../application/portefeuille.store';
 })
 export class PortefeuillePage implements OnInit {
   protected readonly store = inject(PortefeuilleStore);
+
+  constructor() {
+    toasterRetours(this.store.erreur);
+  }
 
   ngOnInit(): void {
     void this.store.charger();

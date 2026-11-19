@@ -10,8 +10,8 @@ export class AvisStore {
   private readonly api = inject(AvisApi);
   private readonly commerce = inject(CommerceApi);
   private readonly _avis = signal<ListeAvis | null>(null);
-  private readonly _erreur = signal<string | null>(null);
-  private readonly _info = signal<string | null>(null);
+  private readonly _erreur = signal<string | null>(null, { equal: () => false }); // chaque retour redevient un toast
+  private readonly _info = signal<string | null>(null, { equal: () => false }); // chaque retour redevient un toast
   private readonly _occupe = signal(false);
 
   readonly avis = this._avis.asReadonly();

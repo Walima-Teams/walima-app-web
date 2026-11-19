@@ -2,23 +2,20 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { MessageModule } from 'primeng/message';
 import { VentesStore, jourLocal } from '../application/ventes.store';
 import { FormatExport } from '../data-access/ventes.api';
+import { toasterRetours } from '../../../shared/retours';
 
 /** Ventes du marchand sur une période : tableau paginé, total de toute la période, exports CSV et PDF. */
 @Component({
   selector: 'app-ventes-page',
-  imports: [DatePipe, DecimalPipe, ButtonModule, InputTextModule, MessageModule],
+  imports: [DatePipe, DecimalPipe, ButtonModule, InputTextModule],
   template: `
     <div class="wl-page">
       <header>
         <h1 class="wl-page-titre">Mes ventes</h1>
         <p class="wl-page-sous">Les paiements WalimaPay encaissés, par période.</p>
       </header>
-      @if (store.erreur(); as e) {
-        <p-message severity="error" [text]="e" role="alert" />
-      }
 
       <section class="wl-carte">
         <form class="wl-formulaire" (submit)="afficher($event, du.value, au.value)">
@@ -95,6 +92,10 @@ export class VentesPage implements OnInit {
   private readonly aujourdhui = new Date();
   protected readonly debut = jourLocal(new Date(this.aujourdhui.getFullYear(), this.aujourdhui.getMonth(), 1));
   protected readonly fin = jourLocal(this.aujourdhui);
+
+  constructor() {
+    toasterRetours(this.store.erreur);
+  }
 
   ngOnInit(): void {
     void this.store.charger(this.debut, this.fin);

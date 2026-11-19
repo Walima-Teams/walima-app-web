@@ -10,7 +10,7 @@ export class MesuresOrganisationStore {
   private readonly api = inject(MesuresOrganisationApi);
   private readonly _organisations = signal<OrganisationResume[]>([]);
   private readonly _mesures = signal<MesuresOrganisationReponse | null>(null);
-  private readonly _erreur = signal<string | null>(null);
+  private readonly _erreur = signal<string | null>(null, { equal: () => false }); // chaque retour redevient un toast
 
   readonly organisations = this._organisations.asReadonly();
   readonly mesures = this._mesures.asReadonly();

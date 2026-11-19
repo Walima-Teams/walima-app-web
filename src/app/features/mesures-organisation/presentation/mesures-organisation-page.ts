@@ -1,15 +1,15 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { InputTextModule } from 'primeng/inputtext';
-import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { MesuresOrganisationStore } from '../application/mesures-organisation.store';
+import { toasterRetours } from '../../../shared/retours';
 
 /** Couche présentation : choix de l'organisation et du mois, affichage, aucune règle de calcul. */
 @Component({
   selector: 'app-mesures-organisation-page',
-  imports: [DatePipe, DecimalPipe, InputTextModule, MessageModule, SelectModule, TableModule],
+  imports: [DatePipe, DecimalPipe, InputTextModule, SelectModule, TableModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wl-page">
@@ -31,10 +31,6 @@ import { MesuresOrganisationStore } from '../application/mesures-organisation.st
           </label>
         </div>
       </section>
-
-      @if (store.erreur(); as erreur) {
-        <p-message severity="error" [text]="erreur" role="alert" />
-      }
 
       @if (store.mesures(); as m) {
         <section class="wl-carte">
@@ -72,6 +68,10 @@ import { MesuresOrganisationStore } from '../application/mesures-organisation.st
   protected readonly moisCourant = new Date().toISOString().slice(0, 7);
   protected mois = this.moisCourant;
   private orgId = '';
+
+  constructor() {
+    toasterRetours(this.store.erreur);
+  }
 
   ngOnInit(): void {
     void this.store.chargerOrganisations();

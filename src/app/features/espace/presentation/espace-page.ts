@@ -2,7 +2,6 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { MessageModule } from 'primeng/message';
 import { ProgressBarModule } from 'primeng/progressbar';
 import { TableModule } from 'primeng/table';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -11,21 +10,18 @@ import { EpargneStore } from '../../epargne/application/epargne.store';
 import { PortefeuilleStore } from '../../portefeuille/application/portefeuille.store';
 import { RetraitStore } from '../../retrait/application/retrait.store';
 import { TontinesStore } from '../../tontines/application/tontines.store';
+import { toasterRetours } from '../../../shared/retours';
 
 // Accueil du compte : l'essentiel d'un coup d'œil (solde, cotisations, épargne, dernières opérations).
 @Component({
   selector: 'app-espace-page',
-  imports: [RouterLink, DatePipe, DecimalPipe, ButtonModule, MessageModule, ProgressBarModule, TableModule],
+  imports: [RouterLink, DatePipe, DecimalPipe, ButtonModule, ProgressBarModule, TableModule],
   template: `
     <div class="wl-page">
       <header>
         <h1 class="wl-page-titre">Bonjour {{ auth.user()?.firstName }}</h1>
         <p class="wl-page-sous">Voici l'essentiel de votre argent et de vos groupes.</p>
       </header>
-
-      @if (portefeuille.erreur(); as e) {
-        <p-message severity="error" [text]="e" role="alert" />
-      }
 
       <div class="wl-grille">
         <section class="wl-carte wl-carte-bleue wl-carte-survol wl-anim-z">
@@ -133,6 +129,10 @@ export class EspacePage implements OnInit {
   protected readonly totalEpargne = computed(() =>
     this.epargne.objectifs().reduce((n, o) => n + (o.currentAmount ?? 0), 0),
   );
+
+  constructor() {
+    toasterRetours(this.portefeuille.erreur);
+  }
 
   ngOnInit(): void {
     void this.portefeuille.charger();

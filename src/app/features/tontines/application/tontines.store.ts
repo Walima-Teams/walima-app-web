@@ -67,7 +67,7 @@ export class TontinesStore {
   private readonly api = inject(TontinesApi);
   private readonly auth = inject(AuthService);
   private readonly _lignes = signal<LigneTontine[]>([]);
-  private readonly _erreur = signal<string | null>(null);
+  private readonly _erreur = signal<string | null>(null, { equal: () => false }); // chaque retour redevient un toast
   private readonly _occupe = signal(false);
 
   readonly lignes = this._lignes.asReadonly();

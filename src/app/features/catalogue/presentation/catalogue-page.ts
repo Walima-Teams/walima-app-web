@@ -1,17 +1,18 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { MessageModule } from 'primeng/message';
 import { TagModule } from 'primeng/tag';
 import { montantEnLettres } from '../../../shared/montant-en-lettres';
 import { CatalogueStore } from '../application/catalogue.store';
 import { Produit } from '../data-access/catalogue.api';
+import { annoncer, toasterRetours } from '../../../shared/retours';
 
 /** Écran du marchand : ajouter, modifier, retirer un produit et copier le lien à partager. */
 @Component({
   selector: 'app-catalogue-page',
-  imports: [DecimalPipe, ButtonModule, InputTextModule, MessageModule, TagModule],
+  imports: [DecimalPipe, ButtonModule, InputTextModule, TagModule],
   template: `
     <div class="wl-page">
       <header class="wl-ligne">
@@ -22,13 +23,9 @@ import { Produit } from '../data-access/catalogue.api';
         @if (store.lien(); as lien) {
           <div class="wl-actions">
             <button pButton type="button" severity="secondary" [outlined]="true" label="Copier le lien" (click)="copier(lien)"></button>
-            @if (copie()) { <p-message severity="success" role="status" text="Lien copié : collez-le dans WhatsApp." /> }
           </div>
         }
       </header>
-      @if (store.erreur(); as e) {
-        <p-message severity="error" [text]="e" role="alert" />
-      }
 
       <section class="wl-carte">
         <h2 class="wl-carte-titre">Ajouter un produit</h2>
@@ -65,7 +62,11 @@ import { Produit } from '../data-access/catalogue.api';
   `,
 })export class CataloguePage implements OnInit {
   protected readonly store = inject(CatalogueStore);
-  protected readonly copie = signal(false);
+  private readonly toast = inject(MessageService);
+
+  constructor() {
+    toasterRetours(this.store.erreur);
+  }
 
   ngOnInit(): void {
     void this.store.charger();
@@ -78,24 +79,32 @@ import { Produit } from '../data-access/catalogue.api';
   protected async ajouter(e: Event, nom: HTMLInputElement, prix: HTMLInputElement): Promise<void> {
     e.preventDefault();
     if (await this.store.creer(nom.value, Number(prix.value))) {
+      annoncer(this.toast, 'success', `« ${nom.value.trim()} » ajouté au catalogue.`);
       nom.value = '';
       prix.value = '';
     }
   }
 
-  protected changerPrix(p: Produit): void {
+  protected async changerPrix(p: Produit): Promise<void> {
     const saisie = prompt(`Nouveau prix de « ${p.nom} » (GNF)`, String(p.prix));
+    if (saisie === null) return;
     const prix = Number(saisie);
-    if (saisie === null || saisie.trim() === '' || !Number.isInteger(prix)) return;
-    void this.store.modifier(p.id, { prix });
+    if (saisie.trim() === '' || !Number.isInteger(prix)) return annoncer(this.toast, 'error', 'Le prix est un nombre entier de GNF.');
+    if (await this.store.modifier(p.id, { prix })) annoncer(this.toast, 'success', `Prix de « ${p.nom} » changé.`);
   }
 
-  protected basculer(p: Produit): void {
-    void this.store.modifier(p.id, { active: !p.active });
+  protected async basculer(p: Produit): Promise<void> {
+    if (await this.store.modifier(p.id, { active: !p.active })) {
+      annoncer(this.toast, 'success', p.active ? `« ${p.nom} » retiré du catalogue.` : `« ${p.nom} » remis au catalogue.`);
+    }
   }
 
   protected async copier(lien: string): Promise<void> {
-    await navigator.clipboard.writeText(lien);
-    this.copie.set(true);
+    try {
+      await navigator.clipboard.writeText(lien);
+      annoncer(this.toast, 'success', 'Lien copié : collez-le dans WhatsApp.');
+    } catch {
+      annoncer(this.toast, 'error', `Copie impossible : sélectionnez le lien à la main (${lien}).`);
+    }
   }
 }

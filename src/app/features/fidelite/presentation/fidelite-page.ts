@@ -1,24 +1,22 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { MessageModule } from 'primeng/message';
 import { TagModule } from 'primeng/tag';
 import { FideliteStore, TAMPONS_MAX, TAMPONS_MIN } from '../application/fidelite.store';
+import { annoncer, toasterRetours } from '../../../shared/retours';
 
 /** Carte de fidélité du marchand : réglage, arrêt, cartes pleines et remise de l'article (comme l'app). */
 @Component({
   selector: 'app-fidelite-page',
-  imports: [DatePipe, ButtonModule, InputTextModule, MessageModule, TagModule],
+  imports: [DatePipe, ButtonModule, InputTextModule, TagModule],
   template: `
     <div class="wl-page">
       <header>
         <h1 class="wl-page-titre">Carte de fidélité</h1>
         <p class="wl-page-sous">Récompensez vos clients fidèles avec un article offert.</p>
       </header>
-      @if (store.erreur(); as e) {
-        <p-message severity="error" [text]="e" role="alert" />
-      }
       @if (store.etat(); as s) {
         @if (s.carte; as c) {
           <section class="wl-carte wl-carte-bleue wl-anim-z">
@@ -73,9 +71,7 @@ import { FideliteStore, TAMPONS_MAX, TAMPONS_MIN } from '../application/fidelite
                       [label]="s.carte === null ? 'Créer la carte' : s.carte.active ? 'Enregistrer' : 'Relancer la carte'"></button>
               @if (s.carte?.active) {
                 <button pButton type="button" severity="danger" [outlined]="true" label="Arrêter la carte" [disabled]="store.occupe()" (click)="arreter()"></button>
-              }
-              @if (enregistre()) { <p-message severity="success" role="status" text="Enregistré." /> }
-            </div>
+              }            </div>
           </form>
         </section>
       }
@@ -85,7 +81,11 @@ import { FideliteStore, TAMPONS_MAX, TAMPONS_MIN } from '../application/fidelite
   protected readonly store = inject(FideliteStore);
   protected readonly min = TAMPONS_MIN;
   protected readonly max = TAMPONS_MAX;
-  protected readonly enregistre = signal(false);
+  private readonly toast = inject(MessageService);
+
+  constructor() {
+    toasterRetours(this.store.erreur);
+  }
 
   ngOnInit(): void {
     void this.store.charger();
@@ -98,30 +98,28 @@ import { FideliteStore, TAMPONS_MAX, TAMPONS_MIN } from '../application/fidelite
     minimum: HTMLInputElement,
   ): Promise<void> {
     e.preventDefault();
-    this.enregistre.set(false);
     const ok = await this.store.enregistrer({
       tampons: Number(tampons.value),
       cadeau: cadeau.value,
       minimum: minimum.value === '' ? 0 : Number(minimum.value),
     });
-    this.enregistre.set(ok);
+    if (ok) annoncer(this.toast, 'success', 'Enregistré.');
   }
 
   protected async arreter(): Promise<void> {
-    this.enregistre.set(false);
     if (
       confirm(
         'Arrêter la carte ? Tes clients ne gagnent plus de tampons. Ceux déjà gagnés sont gardés 90 jours : tu peux relancer la carte d’ici là.',
-      )
+      ) &&
+      (await this.store.arreter())
     ) {
-      await this.store.arreter();
+      annoncer(this.toast, 'success', 'Carte arrêtée. Les tampons gagnés sont gardés 90 jours.');
     }
   }
 
   protected async remettre(clientId: string, nom: string): Promise<void> {
-    this.enregistre.set(false);
-    if (confirm(`Confirme seulement quand tu as remis l'article à ${nom}. Sa carte repart de zéro.`)) {
-      await this.store.remettre(clientId);
+    if (confirm(`Confirme seulement quand tu as remis l'article à ${nom}. Sa carte repart de zéro.`) && (await this.store.remettre(clientId))) {
+      annoncer(this.toast, 'success', `Article remis à ${nom} : sa carte repart de zéro.`);
     }
   }
 }

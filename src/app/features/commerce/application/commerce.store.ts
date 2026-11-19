@@ -9,7 +9,7 @@ import { ChampsCommerce, CommerceApi, PhotosEnAttente, ProfilCommerce } from '..
 export class CommerceStore {
   private readonly api = inject(CommerceApi);
   private readonly _profil = signal<ProfilCommerce | null>(null);
-  private readonly _erreur = signal<string | null>(null);
+  private readonly _erreur = signal<string | null>(null, { equal: () => false }); // chaque retour redevient un toast
   private readonly _occupe = signal(false);
 
   private readonly _photosEnAttente = signal<PhotosEnAttente | null>(null);

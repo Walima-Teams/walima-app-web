@@ -15,7 +15,7 @@ interface Entree {
   exact?: boolean;
 }
 
-// Coque du compte utilisateur : menu latéral bleu nuit sur grand écran, barre d'onglets en bas sur mobile,
+// Coque du compte utilisateur : menu latéral blanc à liens bleus sur grand écran, barre d'onglets en bas sur mobile,
 // barre du haut avec le profil. Modèle de l'administration (docs/CHARTE-GRAPHIQUE.md §9).
 @Component({
   selector: 'app-espace-coque',
@@ -23,17 +23,19 @@ interface Entree {
   encapsulation: ViewEncapsulation.None,
   styles: `
     .esp { display: grid; grid-template-columns: 16.5rem 1fr; min-height: 100vh; font-family: var(--wl-police); color: var(--wl-texte); background: var(--wl-fond); }
-    .esp-menu { position: sticky; top: 0; display: flex; flex-direction: column; height: 100vh; padding: 1.5rem 1rem 1rem; color: #fff; background: radial-gradient(120% 50% at 0 100%, rgb(27 68 188 / .65), transparent 70%), var(--wl-nuit); overflow-y: auto; }
-    .esp-logo { display: block; margin: 0 .5rem 1.5rem; }
-    .esp-logo img { display: block; height: 2.2rem; }
-    .esp-nav { display: grid; gap: .2rem; }
-    .esp-groupe { margin: 1.25rem .9rem .4rem; font-size: .6875rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgb(255 255 255 / .5); }
-    .esp-nav a { display: flex; align-items: center; gap: .8rem; padding: .7rem .9rem; font-size: .9rem; font-weight: 600; color: rgb(255 255 255 / .82); text-decoration: none; border-radius: .75rem; }
-    .esp-nav a:hover { color: #fff; background: rgb(255 255 255 / .08); }
-    .esp-nav a.actif { color: #fff; background: rgb(255 255 255 / .14); box-shadow: inset 3px 0 0 var(--wl-or); }
-    .esp-pied-menu { margin-top: auto; padding-top: 1rem; display: grid; gap: .2rem; border-top: 1px solid rgb(255 255 255 / .12); }
-    .esp-pied-menu a, .esp-pied-menu button { display: flex; align-items: center; gap: .8rem; width: 100%; padding: .65rem .9rem; font: inherit; font-size: .85rem; font-weight: 600; color: rgb(255 255 255 / .75); text-decoration: none; background: none; border: 0; border-radius: .75rem; cursor: pointer; }
-    .esp-pied-menu a:hover, .esp-pied-menu button:hover { color: #fff; background: rgb(255 255 255 / .08); }
+    /* Menu blanc, liens bleus ; tient sans barre de défilement à 800 px de haut (16 entrées au plus). */
+    .esp-menu { position: sticky; top: 0; display: flex; flex-direction: column; height: 100vh; padding: 1.1rem .85rem .75rem; color: var(--wl-bleu); background: #fff; border-right: 1px solid var(--wl-bordure); overflow-y: auto; scrollbar-width: none; }
+    .esp-menu::-webkit-scrollbar { display: none; }
+    .esp-logo { display: block; margin: 0 .5rem 1rem; }
+    .esp-logo img { display: block; height: 2rem; }
+    .esp-nav { display: grid; gap: .1rem; }
+    .esp-groupe { margin: .7rem .9rem .25rem; font-size: .6875rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--wl-discret); }
+    .esp-nav a { display: flex; align-items: center; gap: .75rem; padding: .45rem .9rem; font-size: .875rem; font-weight: 600; color: var(--wl-bleu); text-decoration: none; border-radius: .65rem; }
+    .esp-nav a:hover { color: var(--wl-nuit); background: rgb(27 68 188 / .06); }
+    .esp-nav a.actif { color: var(--wl-nuit); background: rgb(27 68 188 / .1); box-shadow: inset 3px 0 0 var(--wl-or); }
+    .esp-pied-menu { margin-top: auto; padding-top: .5rem; display: grid; gap: .1rem; border-top: 1px solid var(--wl-bordure); }
+    .esp-pied-menu a, .esp-pied-menu button { display: flex; align-items: center; gap: .75rem; width: 100%; padding: .4rem .9rem; font: inherit; font-size: .825rem; font-weight: 600; color: var(--wl-bleu); text-decoration: none; background: none; border: 0; border-radius: .65rem; cursor: pointer; }
+    .esp-pied-menu a:hover, .esp-pied-menu button:hover { color: var(--wl-nuit); background: rgb(27 68 188 / .06); }
 
     .esp-colonne { min-width: 0; display: flex; flex-direction: column; }
     .esp-haut { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 1.75rem; background: rgb(255 255 255 / .88); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--wl-bordure); }
@@ -46,9 +48,12 @@ interface Entree {
 
     /* Barre d'onglets du bas (mobile) */
     .esp-bas { display: none; }
-    .esp-tiroir a { display: flex; align-items: center; gap: .8rem; padding: .8rem .5rem; font-weight: 600; color: var(--wl-texte); text-decoration: none; border-radius: .6rem; }
-    .esp-tiroir a.actif { color: var(--wl-bleu); background: rgb(27 68 188 / .08); }
-    .esp-tiroir .esp-groupe { color: var(--wl-discret); }
+    /* Tiroir mobile : deux colonnes pour tout montrer sans défiler */
+    nav.esp-tiroir { display: grid; grid-template-columns: 1fr 1fr; gap: .15rem .5rem; }
+    nav.esp-tiroir .esp-groupe, nav.esp-tiroir p-button { grid-column: 1 / -1; }
+    .esp-tiroir a { display: flex; align-items: center; gap: .6rem; padding: .55rem .5rem; font-size: .875rem; font-weight: 600; color: var(--wl-bleu); text-decoration: none; border-radius: .6rem; }
+    .esp-tiroir a.actif { color: var(--wl-nuit); background: rgb(27 68 188 / .08); }
+    .esp-tiroir .esp-groupe { margin: .5rem .5rem .1rem; }
 
     @keyframes esp-entree { from { opacity: 0; transform: translateY(.9rem); } to { opacity: 1; transform: none; } }
     @media (prefers-reduced-motion: no-preference) {
@@ -69,7 +74,7 @@ interface Entree {
   template: `
     <div class="esp wl-espace">
       <aside class="esp-menu" aria-label="Menu du compte">
-        <a class="esp-logo" routerLink="/" aria-label="Walima, site public"><img src="walima_logo_horizontal_sombre.svg" alt="Walima" /></a>
+        <a class="esp-logo" routerLink="/" aria-label="Walima, site public"><img src="walima_logo_horizontal.svg" alt="Walima" /></a>
         <nav class="esp-nav">
           @for (e of principales(); track e.chemin) {
             <a [routerLink]="e.chemin" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: !!e.exact }">

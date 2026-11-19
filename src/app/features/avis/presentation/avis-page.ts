@@ -1,13 +1,13 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
-import { MessageModule } from 'primeng/message';
 import { AvisStore } from '../application/avis.store';
+import { toasterRetours } from '../../../shared/retours';
 
 /** Avis des clients sur le commerce ; le marchand publie ou corrige sa réponse. */
 @Component({
   selector: 'app-avis-page',
-  imports: [DatePipe, ButtonModule, MessageModule],
+  imports: [DatePipe, ButtonModule],
   template: `
     <div class="wl-page">
       <header>
@@ -16,12 +16,6 @@ import { AvisStore } from '../application/avis.store';
           <p class="wl-page-sous">{{ a.total }} avis@if (a.averageRating) { — note moyenne {{ a.averageRating }} / 5 }.</p>
         }
       </header>
-      @if (store.erreur(); as e) {
-        <p-message severity="error" [text]="e" role="alert" />
-      }
-      @if (store.info(); as i) {
-        <p-message severity="success" [text]="i" role="status" />
-      }
       @if (store.avis(); as a) {
         @if (a.reviews.length === 0) {
           <p class="wl-vide">Aucun avis pour l'instant.</p>
@@ -55,6 +49,10 @@ import { AvisStore } from '../application/avis.store';
 })
 export class AvisPage implements OnInit {
   protected readonly store = inject(AvisStore);
+
+  constructor() {
+    toasterRetours(this.store.erreur, this.store.info);
+  }
 
   ngOnInit(): void {
     void this.store.charger();

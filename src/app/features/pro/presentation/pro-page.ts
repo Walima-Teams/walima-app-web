@@ -2,27 +2,21 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { MessageModule } from 'primeng/message';
 import { TagModule } from 'primeng/tag';
 import { API } from '../../../core/auth/auth.service';
 import { ProStore } from '../application/pro.store';
+import { toasterRetours } from '../../../shared/retours';
 
 /** Pro du marchand : abonnement et arrêt (PIN à chaque fois, même connecté), promotions, attestation. */
 @Component({
   selector: 'app-pro-page',
-  imports: [DatePipe, DecimalPipe, ButtonModule, InputTextModule, MessageModule, TagModule],
+  imports: [DatePipe, DecimalPipe, ButtonModule, InputTextModule, TagModule],
   template: `
     <div class="wl-page">
       <header>
         <h1 class="wl-page-titre">WalimaPay Pro</h1>
         <p class="wl-page-sous">Promotions à vos clients et attestation de chiffre d'affaires.</p>
       </header>
-      @if (store.erreur(); as e) {
-        <p-message severity="error" [text]="e" role="alert" />
-      }
-      @if (store.info(); as i) {
-        <p-message severity="success" [text]="i" role="status" />
-      }
       @if (store.etat(); as s) {
         <section class="wl-carte wl-carte-bleue wl-anim-z">
           <div class="wl-ligne">
@@ -106,6 +100,10 @@ import { ProStore } from '../application/pro.store';
 })
 export class ProPage implements OnInit {
   protected readonly store = inject(ProStore);
+
+  constructor() {
+    toasterRetours(this.store.erreur, this.store.info);
+  }
 
   ngOnInit(): void {
     void this.store.charger();

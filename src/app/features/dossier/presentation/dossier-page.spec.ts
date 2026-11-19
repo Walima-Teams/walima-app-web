@@ -1,7 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
+import { MessageService } from 'primeng/api';
+import { describe, expect, it, vi } from 'vitest';
 import { API } from '../../../core/auth/auth.service';
 import { DossierPage } from './dossier-page';
 
@@ -21,7 +22,8 @@ const dossier = (status: string) => ({
 const attendre = () => new Promise((r) => setTimeout(r));
 
 async function monter(data: unknown) {
-  TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+  TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), MessageService] });
+  vi.spyOn(TestBed.inject(MessageService), 'add');
   const fixture = TestBed.createComponent(DossierPage);
   fixture.detectChanges();
   TestBed.inject(HttpTestingController).expectOne(`${API}/merchants/dossier`).flush({ statusCode: 200, message: 'ok', data });
@@ -45,13 +47,25 @@ describe('DossierPage', () => {
     expect(page.textContent).not.toContain('Demander Commerce enregistré');
   });
 
-  it('pièce sans photo recto : message, aucun envoi', async () => {
+  it('pièce sans photo recto : toast rouge, aucun envoi', async () => {
     const page = await monter(dossier('active'));
     const http = TestBed.inject(HttpTestingController);
     const bouton = Array.from(page.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Envoyer')!;
     bouton.click();
     await attendre();
     http.verify();
-    expect(page.textContent).toContain('Choisissez au moins la photo recto.');
+    expect(TestBed.inject(MessageService).add).toHaveBeenCalledWith(
+      expect.objectContaining({ severity: 'error', detail: 'Choisissez au moins la photo recto.' }),
+    );
+  });
+
+  it('pièce expirée : encart dans la page et toast orange à l’arrivée', async () => {
+    const d = dossier('active');
+    d.commerce.piecesExpirees = [{ type: 'rccm', libelle: 'RCCM', expireLe: '2026-10-01' }] as never;
+    const page = await monter(d);
+    expect(page.querySelector('.wl-attention')?.textContent).toBe('RCCM expirée le 01/10/2026 : renvoyez-la.');
+    expect(TestBed.inject(MessageService).add).toHaveBeenCalledWith(
+      expect.objectContaining({ severity: 'warn', detail: 'RCCM expirée le 01/10/2026 : renvoyez-la.' }),
+    );
   });
 });

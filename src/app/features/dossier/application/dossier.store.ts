@@ -10,8 +10,8 @@ export class DossierStore {
   private readonly api = inject(DossierApi);
   private readonly depot = inject(CommerceApi);
   private readonly _dossier = signal<Dossier | null>(null);
-  private readonly _erreur = signal<string | null>(null);
-  private readonly _info = signal<string | null>(null);
+  private readonly _erreur = signal<string | null>(null, { equal: () => false }); // chaque retour redevient un toast
+  private readonly _info = signal<string | null>(null, { equal: () => false }); // chaque retour redevient un toast
   private readonly _occupe = signal(false);
 
   readonly dossier = this._dossier.asReadonly();

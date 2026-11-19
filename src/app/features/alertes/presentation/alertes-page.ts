@@ -1,11 +1,12 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { MessageModule } from 'primeng/message';
 import { TagModule } from 'primeng/tag';
 import { AlertesStore, SEUIL_MAX, SEUIL_MIN } from '../application/alertes.store';
 import { TypeAlerte } from '../data-access/alertes.api';
+import { annoncer, toasterRetours } from '../../../shared/retours';
 
 const LIBELLES: Record<TypeAlerte, string> = {
   reclamation: 'Réclamation',
@@ -17,16 +18,13 @@ const LIBELLES: Record<TypeAlerte, string> = {
 /** Alertes du marchand : historique (lues ou non) et seuils d'alerte du plafond mensuel. */
 @Component({
   selector: 'app-alertes-page',
-  imports: [DatePipe, ButtonModule, InputTextModule, MessageModule, TagModule],
+  imports: [DatePipe, ButtonModule, InputTextModule, TagModule],
   template: `
     <div class="wl-page">
       <header>
         <h1 class="wl-page-titre">Alertes</h1>
         <p class="wl-page-sous">Ce qui demande votre attention, et les seuils d'alerte de votre plafond mensuel.</p>
       </header>
-      @if (store.erreur(); as e) {
-        <p-message severity="error" [text]="e" role="alert" />
-      }
 
       <section class="wl-carte">
         <h2 class="wl-carte-titre">Seuils d'alerte du plafond mensuel</h2>
@@ -117,6 +115,12 @@ export class AlertesPage implements OnInit {
   protected readonly min = SEUIL_MIN;
   protected readonly max = SEUIL_MAX;
 
+  private readonly toast = inject(MessageService);
+
+  constructor() {
+    toasterRetours(this.store.erreur);
+  }
+
   ngOnInit(): void {
     void this.store.charger();
   }
@@ -125,24 +129,27 @@ export class AlertesPage implements OnInit {
     return LIBELLES[type] ?? type;
   }
 
-  protected lire(id: string): void {
-    void this.store.marquerLue(id);
+  protected async lire(id: string): Promise<void> {
+    if (await this.store.marquerLue(id)) annoncer(this.toast, 'success', 'Alerte marquée comme lue.');
   }
 
-  protected toutLire(): void {
-    void this.store.toutLire();
+  protected async toutLire(): Promise<void> {
+    if (await this.store.toutLire()) annoncer(this.toast, 'success', 'Toutes les alertes sont lues.');
   }
 
   protected async ajouter(e: Event, champ: HTMLInputElement): Promise<void> {
     e.preventDefault();
-    if (await this.store.ajouterSeuil(Number(champ.value))) champ.value = '';
+    const valeur = Number(champ.value);
+    if (!(await this.store.ajouterSeuil(valeur))) return;
+    champ.value = '';
+    annoncer(this.toast, 'success', `Seuil de ${valeur} % ajouté.`);
   }
 
-  protected modifier(ancien: number, texte: string): void {
-    void this.store.modifierSeuil(ancien, Number(texte));
+  protected async modifier(ancien: number, texte: string): Promise<void> {
+    if (await this.store.modifierSeuil(ancien, Number(texte))) annoncer(this.toast, 'success', `Seuil changé : ${Number(texte)} %.`);
   }
 
-  protected supprimer(seuil: number): void {
-    void this.store.supprimerSeuil(seuil);
+  protected async supprimer(seuil: number): Promise<void> {
+    if (await this.store.supprimerSeuil(seuil)) annoncer(this.toast, 'success', `Seuil de ${seuil} % supprimé.`);
   }
 }

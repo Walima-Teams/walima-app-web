@@ -13,7 +13,7 @@ export class AlertesStore {
   private readonly api = inject(AlertesApi);
   private readonly _historique = signal<HistoriqueAlertes>({ alertes: [], nonLues: 0 });
   private readonly _seuils = signal<SeuilsPlafond | null>(null);
-  private readonly _erreur = signal<string | null>(null);
+  private readonly _erreur = signal<string | null>(null, { equal: () => false }); // chaque retour redevient un toast
   private readonly _occupe = signal(false);
 
   readonly historique = this._historique.asReadonly();

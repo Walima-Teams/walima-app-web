@@ -1,26 +1,20 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
-import { MessageModule } from 'primeng/message';
 import { TagModule } from 'primeng/tag';
 import { ReclamationsStore } from '../application/reclamations.store';
+import { toasterRetours } from '../../../shared/retours';
 
 /** Réclamations reçues sur les ventes du marchand ; il peut répondre une fois tant que l'agent n'a pas tranché. */
 @Component({
   selector: 'app-reclamations-page',
-  imports: [DatePipe, DecimalPipe, ButtonModule, MessageModule, TagModule],
+  imports: [DatePipe, DecimalPipe, ButtonModule, TagModule],
   template: `
     <div class="wl-page">
       <header>
         <h1 class="wl-page-titre">Réclamations</h1>
         <p class="wl-page-sous">Les clients qui contestent un paiement reçu chez vous.</p>
       </header>
-      @if (store.erreur(); as e) {
-        <p-message severity="error" [text]="e" role="alert" />
-      }
-      @if (store.info(); as i) {
-        <p-message severity="success" [text]="i" role="status" />
-      }
       @if (store.liste(); as liste) {
         @if (liste.length === 0) {
           <p class="wl-vide">Aucune réclamation reçue.</p>
@@ -57,6 +51,10 @@ import { ReclamationsStore } from '../application/reclamations.store';
 })
 export class ReclamationsPage implements OnInit {
   protected readonly store = inject(ReclamationsStore);
+
+  constructor() {
+    toasterRetours(this.store.erreur, this.store.info);
+  }
 
   ngOnInit(): void {
     void this.store.charger();

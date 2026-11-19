@@ -13,7 +13,7 @@ export class FideliteStore {
   private readonly api = inject(FideliteApi);
   private readonly _etat = signal<MaCarte | null>(null);
   private readonly _pleines = signal<ClientCartePleine[]>([]);
-  private readonly _erreur = signal<string | null>(null);
+  private readonly _erreur = signal<string | null>(null, { equal: () => false }); // chaque retour redevient un toast
   private readonly _occupe = signal(false);
 
   readonly etat = this._etat.asReadonly();
