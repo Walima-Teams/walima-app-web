@@ -99,6 +99,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/alertes/presentation/alertes-page').then((m) => m.AlertesPage),
       },
       {
+        path: 'notifications',
+        canActivate: [marchandGuard],
+        loadComponent: () =>
+          import('./features/notifications/presentation/notifications-page').then((m) => m.NotificationsPage),
+      },
+      {
         path: 'avis',
         canActivate: [marchandGuard],
         loadComponent: () => import('./features/avis/presentation/avis-page').then((m) => m.AvisPage),

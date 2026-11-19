@@ -167,6 +167,7 @@ export class EspaceCoque implements OnInit {
           { chemin: '/espace/fidelite', libelle: 'Fidélité', icone: 'fidelite' },
           { chemin: '/espace/pro', libelle: 'Pro', icone: 'fidelite' },
           { chemin: '/espace/alertes', libelle: 'Alertes', icone: 'admin' },
+          { chemin: '/espace/notifications', libelle: 'Notifications', icone: 'cloche' },
         ]
       : this.commerce.profil()
         ? [{ chemin: '/espace/dossier', libelle: 'Mon dossier', icone: 'admin' }]
