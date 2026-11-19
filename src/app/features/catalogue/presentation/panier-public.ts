@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, ElementRef, computed, inject, input, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { montantEnLettres } from '../../../shared/montant-en-lettres';
 import { CommandeStore, QUANTITE_MAX } from '../../commande-publique/application/commande.store';
@@ -11,10 +11,27 @@ import { ZoneLivraison } from '../data-access/catalogue.api';
   selector: 'app-panier-public',
   imports: [DecimalPipe],
   styles: `
-    :host { display: block; scroll-margin-top: 1rem; }
+    .ouvrir { position: fixed; right: 1rem; bottom: 1rem; z-index: 5; box-shadow: 0 10px 30px rgb(22 48 107 / .25); }
+    .ouvrir svg { width: 1.25rem; height: 1.25rem; flex: none; }
+    .reserve { height: 4.5rem; }
+    dialog { box-sizing: border-box; position: fixed; inset: 0 0 0 auto; width: min(100%, 28rem); max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; color: var(--wl-texte); background: var(--wl-fond); border: 0; box-shadow: var(--wl-ombre-survol); overflow-y: auto; overscroll-behavior: contain; }
+    dialog[open] { display: flex; flex-direction: column; animation: entrer .25s ease-out; }
+    dialog::backdrop { background: rgb(22 48 107 / .45); }
+    @keyframes entrer { from { transform: translateX(100%); } }
+    @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } }
+    .tete { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 1rem .75rem 1.25rem; color: #fff; background: var(--wl-nuit); }
+    .tete h2 { margin: 0; font-size: 1.0625rem; font-weight: 700; color: #fff; }
+    .fermer { display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; color: #fff; background: none; border: 0; border-radius: var(--wl-rayon-champ); cursor: pointer; }
+    .fermer:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+    .fermer svg { width: 1.5rem; height: 1.5rem; }
+    .corps { flex: 1 0 auto; padding: 1.25rem; }
+    .vide { margin: 0 0 1rem; color: var(--wl-texte-doux); }
     ul { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .5rem; }
     li { display: flex; align-items: center; gap: .6rem; padding: .5rem 0; border-bottom: 1px solid var(--wl-bordure); }
     li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    li > .vignette { position: relative; flex: none; display: grid; place-items: center; width: 3.5rem; height: 3.5rem; color: var(--wl-bleu-pale); background: #fff; border: 1px solid var(--wl-bordure); border-radius: var(--wl-rayon-champ); overflow: hidden; }
+    .vignette svg { width: 1.5rem; height: 1.5rem; }
+    .vignette img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: .2rem; box-sizing: border-box; background: #fff; }
     .quantite { display: flex; align-items: center; gap: .4rem; flex: none; }
     .quantite button { min-width: 2.75rem; min-height: 2.75rem; padding: 0; font-size: 1.25rem; }
     .quantite output { min-width: 1.5rem; text-align: center; font-weight: 700; }
@@ -30,16 +47,37 @@ import { ZoneLivraison } from '../data-access/catalogue.api';
   `,
   template: `
     @if (panier.nombre()) {
-      <section class="wl-carte" id="panier" aria-labelledby="titre-panier">
-        <h2 class="wl-carte-titre" id="titre-panier">Votre panier ({{ panier.nombre() }})</h2>
+      <button type="button" class="wl-btn ouvrir" aria-haspopup="dialog" (click)="ouvrir()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.4a1.5 1.5 0 0 0 1.5 1.1h8.7a1.5 1.5 0 0 0 1.5-1.1L21 7H6"/></svg>
+        Panier ({{ panier.nombre() }}) · {{ panier.total() | number: '1.0-0' }} GNF
+      </button>
+      <!-- Le bouton flottant ne doit pas cacher la fin de la page. -->
+      <div class="reserve" aria-hidden="true"></div>
+    }
+    <dialog #tiroir aria-labelledby="titre-panier" (click)="fermerSurVoile($event)">
+      <header class="tete">
+        <h2 id="titre-panier">Votre panier ({{ panier.nombre() }})</h2>
+        <button type="button" class="fermer" (click)="tiroir.close()" aria-label="Fermer le panier">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+      <div class="corps">
+      @if (panier.nombre()) {
         <ul>
           @for (l of panier.lignes(); track l.produitId) {
             <li>
+              <span class="vignette" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>
+                @if (l.photo; as photo) {
+                  <!-- Photo illisible (lien expiré…) : on la masque, l'icône reste. -->
+                  <img [src]="photo" alt="" (error)="$any($event.target).hidden = true" />
+                }
+              </span>
               <span>{{ l.nom }} — {{ l.prix | number: '1.0-0' }} GNF</span>
               <div class="quantite">
                 <button type="button" class="wl-btn wl-btn-vide" (click)="panier.enlever(l.produitId)" [attr.aria-label]="'Enlever un ' + l.nom">−</button>
                 <output [attr.aria-label]="'Quantité de ' + l.nom">{{ l.quantite }}</output>
-                <button type="button" class="wl-btn" (click)="panier.ajouter({ id: l.produitId, nom: l.nom, prix: l.prix })" [disabled]="l.quantite >= max" [attr.aria-label]="'Ajouter un ' + l.nom">+</button>
+                <button type="button" class="wl-btn" (click)="panier.ajouter({ id: l.produitId, nom: l.nom, prix: l.prix, photo: l.photo })" [disabled]="l.quantite >= max" [attr.aria-label]="'Ajouter un ' + l.nom">+</button>
               </div>
             </li>
           }
@@ -104,10 +142,15 @@ import { ZoneLivraison } from '../data-access/catalogue.api';
           </div>
         </div>
         </form>
-      </section>
-    } @else if (panier.erreur(); as e) {
-      <p class="wl-erreur" role="alert">{{ e }}</p>
-    }
+      } @else {
+        @if (panier.erreur(); as e) {
+          <p class="wl-erreur" role="alert">{{ e }}</p>
+        }
+        <p class="vide">Votre panier est vide.</p>
+        <button type="button" class="wl-btn wl-btn-vide" (click)="tiroir.close()">Continuer mes achats</button>
+      }
+      </div>
+    </dialog>
   `,
 })
 export class PanierPublic {
@@ -128,13 +171,24 @@ export class PanierPublic {
   protected readonly total = computed(() => this.panier.total() + this.frais());
   protected readonly max = QUANTITE_MAX;
   private readonly router = inject(Router);
-  private readonly hote = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** 28.23 : tiroir modal (`showModal`) : le reste de la page devient inerte, Échap le ferme, le focus revient au bouton. */
+  private readonly tiroir = viewChild.required<ElementRef<HTMLDialogElement>>('tiroir');
 
-  /** « Acheter maintenant » : amène le client au formulaire, curseur dans le nom. */
+  protected ouvrir(): void {
+    const d = this.tiroir().nativeElement;
+    if (!d.open) d.showModal();
+  }
+
+  /** Un clic sur le voile (hors du panneau) ferme le panier. */
+  protected fermerSurVoile(e: MouseEvent): void {
+    if (e.target === e.currentTarget) this.tiroir().nativeElement.close();
+  }
+
+  /** « Acheter maintenant » : ouvre le panier, curseur dans le nom. */
   montrer(): void {
     setTimeout(() => {
-      this.hote.nativeElement.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      this.hote.nativeElement.querySelector<HTMLInputElement>('input[name=nom]')?.focus({ preventScroll: true });
+      this.ouvrir();
+      this.tiroir().nativeElement.querySelector<HTMLInputElement>('input[name=nom]')?.focus();
     });
   }
 

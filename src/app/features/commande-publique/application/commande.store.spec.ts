@@ -156,4 +156,16 @@ describe('CommandeStore', () => {
     store.ajouter(pain, -4);
     expect(store.quantite('p1')).toBe(8);
   });
+
+  it('garde la photo pour le panier (28.23) sans l\'envoyer au serveur', () => {
+    const { store, http } = monter();
+    store.ajouter({ id: 'p3', nom: 'Riz', prix: 1000, photo: 'https://img/riz.jpg' });
+    store.ajouter({ id: 'p3', nom: 'Riz', prix: 1000 });
+    expect(store.lignes().find((l) => l.produitId === 'p3')).toMatchObject({ quantite: 2, photo: 'https://img/riz.jpg' });
+    expect(store.lignes().find((l) => l.produitId === 'p1')?.photo).toBeNull();
+    void store.commander('Awa', '622000000');
+    const req = http.expectOne(URL);
+    expect(req.request.body.lignes.find((l: { produitId: string }) => l.produitId === 'p3')).toEqual({ produitId: 'p3', quantite: 2 });
+    req.flush(env(commande));
+  });
 });

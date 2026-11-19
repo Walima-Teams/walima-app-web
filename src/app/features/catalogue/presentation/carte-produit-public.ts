@@ -70,7 +70,7 @@ import { estNouveau, libelleRemise } from '../application/vitrine-boutique';
         @if (produit().enRupture) {
           <button type="button" class="wl-btn" disabled>Épuisé</button>
         } @else {
-          <button type="button" class="wl-btn" (click)="panier.ajouter({ id: produit().id, nom: produit().nom, prix: produit().prixRemise })" [disabled]="panier.quantite(produit().id) >= max">
+          <button type="button" class="wl-btn" (click)="panier.ajouter({ id: produit().id, nom: produit().nom, prix: produit().prixRemise, photo: produit().photos[0] })" [disabled]="panier.quantite(produit().id) >= max">
             Ajouter au panier
           </button>
         }

@@ -30,11 +30,10 @@ import { PanierPublic } from './panier-public';
   host: { '(document:keydown.escape)': 'fermerFiltres()' },
   styles: `
     :host { display: block; min-height: 100vh; background: var(--wl-fond); }
-    .cadre { width: min(100% - 2rem, 72rem); margin: 2rem auto 3rem; display: grid; gap: 1.5rem; grid-template-columns: 16rem minmax(0, 1fr); grid-template-areas: 'filtres principal' 'ventes principal' 'panier panier'; grid-template-rows: auto 1fr auto; align-items: start; }
+    .cadre { width: min(100% - 2rem, 72rem); margin: 2rem auto 3rem; display: grid; gap: 1.5rem; grid-template-columns: 16rem minmax(0, 1fr); grid-template-areas: 'filtres principal' 'ventes principal'; grid-template-rows: auto 1fr; align-items: start; }
     .filtres { grid-area: filtres; }
     .ventes { grid-area: ventes; }
     .principal { grid-area: principal; display: grid; gap: 1.25rem; min-width: 0; }
-    app-panier-public { grid-area: panier; }
     .bloc { background: var(--wl-surface); border: 1px solid var(--wl-bordure); border-radius: .75rem; overflow: hidden; }
     .bloc h2 { margin: 0; padding: .85rem 1.1rem; font-size: .9375rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #fff; background: var(--wl-nuit); }
     .bloc section { padding: 1rem 1.1rem; border-top: 1px solid var(--wl-bordure); }
@@ -71,10 +70,9 @@ import { PanierPublic } from './panier-public';
     .tete-filtres { display: none; }
     .fermer { display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; color: #fff; background: none; border: 0; border-radius: .4rem; cursor: pointer; }
     .voile { display: none; }
-    .aller-panier { position: fixed; right: 1rem; bottom: 1rem; z-index: 5; box-shadow: 0 10px 30px rgb(22 48 107 / .25); }
     .chargement, .erreur { width: min(100% - 2rem, 40rem); margin: 3rem auto; }
     @media (max-width: 62rem) {
-      .cadre { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'principal' 'ventes' 'panier'; grid-template-rows: none; }
+      .cadre { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'principal' 'ventes'; grid-template-rows: none; }
       .grille { grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); }
       .ouvrir-filtres { display: inline-grid; }
       .filtres { display: none; }
@@ -186,11 +184,8 @@ import { PanierPublic } from './panier-public';
             }
           </div>
 
-          <app-panier-public [merchantId]="c.commerce.id" [livraison]="c.commerce.livraison" />
         </div>
-        @if (panier.nombre()) {
-          <a class="wl-btn aller-panier" href="#panier" (click)="allerAuPanier($event)">Panier ({{ panier.nombre() }}) · {{ panier.total() | number: '1.0-0' }} GNF</a>
-        }
+        <app-panier-public [merchantId]="c.commerce.id" [livraison]="c.commerce.livraison" />
       </main>
     } @else if (catalogue.erreur(); as e) {
       <p class="wl-erreur erreur" role="alert" lang="fr">{{ e }}</p>
@@ -291,10 +286,5 @@ export class CataloguePublicPage implements OnInit {
   protected choisirParPage(n: number): void {
     this.parPage.set(n);
     this.page.set(1);
-  }
-
-  protected allerAuPanier(e: Event): void {
-    e.preventDefault();
-    document.getElementById('panier')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
 }

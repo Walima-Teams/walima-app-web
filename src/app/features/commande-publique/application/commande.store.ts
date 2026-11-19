@@ -8,6 +8,9 @@ import { ChoixLivraison, Commande, CommandeApi, LigneCommande } from '../data-ac
 /** Le serveur refuse au-delà de 99 par produit (`LigneCommandeDto`). */
 export const QUANTITE_MAX = 99;
 
+/** Ligne du panier : la photo sert seulement à l'affichage (28.23), elle ne part pas au serveur. */
+export type LignePanier = LigneCommande & { photo: string | null };
+
 /**
  * Panier du catalogue public et suivi de la commande (sans compte).
  *
@@ -20,7 +23,7 @@ export const QUANTITE_MAX = 99;
 export class CommandeStore {
   private readonly api = inject(CommandeApi);
   private readonly catalogue = inject(CatalogueStore);
-  private readonly _lignes = signal<LigneCommande[]>([]);
+  private readonly _lignes = signal<LignePanier[]>([]);
   private readonly _commande = signal<Commande | null>(null);
   private readonly _erreur = signal<string | null>(null);
   private readonly _occupe = signal(false);
@@ -47,14 +50,14 @@ export class CommandeStore {
   }
 
   /** Ajoute `combien` (1 par défaut, depuis la fiche produit) sans dépasser `QUANTITE_MAX`. */
-  ajouter(p: { id: string; nom: string; prix: number }, combien = 1): void {
+  ajouter(p: { id: string; nom: string; prix: number; photo?: string | null }, combien = 1): void {
     const n = this.quantite(p.id);
     const q = Math.min(QUANTITE_MAX, n + Math.max(1, Math.floor(combien) || 1));
     if (q === n) return;
     this.changerPanier(
       n
         ? this._lignes().map((l) => (l.produitId === p.id ? { ...l, quantite: q } : l))
-        : [...this._lignes(), { produitId: p.id, nom: p.nom, prix: p.prix, quantite: q }],
+        : [...this._lignes(), { produitId: p.id, nom: p.nom, prix: p.prix, quantite: q, photo: p.photo ?? null }],
     );
   }
 
@@ -139,7 +142,7 @@ export class CommandeStore {
     }
   }
 
-  private changerPanier(lignes: LigneCommande[]): void {
+  private changerPanier(lignes: LignePanier[]): void {
     this._lignes.set(lignes);
     this.cle = null;
   }

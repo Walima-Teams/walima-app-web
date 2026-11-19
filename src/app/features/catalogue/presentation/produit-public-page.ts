@@ -286,7 +286,7 @@ export class ProduitPublicPage {
   protected ajouter(): boolean {
     const p = this.produit();
     if (!p || p.enRupture || this.reste() < 1) return false;
-    this.panier.ajouter({ id: p.id, nom: p.nom, prix: p.prixRemise }, Math.min(this.quantite(), this.reste()));
+    this.panier.ajouter({ id: p.id, nom: p.nom, prix: p.prixRemise, photo: p.photos[0] }, Math.min(this.quantite(), this.reste()));
     this.quantite.set(1);
     return true;
   }
