@@ -1,0 +1,94 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { describe, expect, it } from 'vitest';
+import { API } from '../../../core/auth/auth.service';
+import { CommandeStore } from './commande.store';
+
+const env = (data: unknown) => ({ statusCode: 201, message: 'ok', data });
+const URL = `${API}/merchants/catalogue/m1/commandes`;
+const pain = { id: 'p1', nom: 'Pain', prix: 2500 };
+const lait = { id: 'p2', nom: 'Lait', prix: 4000 };
+const commande = { id: 'c1', reference: 'CMD_1', statut: 'en_attente', montant: 9000, lignes: [], paymentUrl: 'https://pay/1', message: null };
+
+function monter() {
+  TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+  const store = TestBed.inject(CommandeStore);
+  store.ouvrir('m1');
+  store.ajouter(pain);
+  store.ajouter(pain);
+  store.ajouter(lait);
+  return { store, http: TestBed.inject(HttpTestingController) };
+}
+
+describe('CommandeStore', () => {
+  it('additionne le panier et envoie les quantités, sans prix', async () => {
+    const { store, http } = monter();
+    expect(store.total()).toBe(9000);
+    expect(store.nombre()).toBe(3);
+    const p = store.commander(' Awa ', '622000000');
+    const req = http.expectOne(URL);
+    expect(req.request.body).toMatchObject({
+      nom: 'Awa',
+      telephone: '622000000',
+      lignes: [{ produitId: 'p1', quantite: 2 }, { produitId: 'p2', quantite: 1 }],
+    });
+    expect(req.request.body.lignes[0].prix).toBeUndefined();
+    req.flush(env(commande));
+    expect(await p).toBe('c1');
+    expect(store.nombre()).toBe(0);
+  });
+
+  it('envoi perdu puis réessai : même clé (un seul débit)', async () => {
+    const { store, http } = monter();
+    const p1 = store.commander('Awa', '622000000');
+    const r1 = http.expectOne(URL);
+    const cle = r1.request.body.cleIdempotence;
+    r1.error(new ProgressEvent('error'), { status: 0 });
+    expect(await p1).toBeNull();
+    expect(store.erreur()).toContain("qu'une fois");
+    const p2 = store.commander('Awa', '622000000');
+    const r2 = http.expectOne(URL);
+    expect(r2.request.body.cleIdempotence).toBe(cle);
+    r2.flush(env(commande));
+    expect(await p2).toBe('c1');
+  });
+
+  it('panier changé ou refus du serveur : nouvelle clé', async () => {
+    const { store, http } = monter();
+    const p1 = store.commander('Awa', '622000000');
+    const r1 = http.expectOne(URL);
+    const cle = r1.request.body.cleIdempotence;
+    r1.flush({ message: 'Numéro de téléphone invalide.' }, { status: 400, statusText: 'Bad Request' });
+    await p1;
+    expect(store.erreur()).toBe('Numéro de téléphone invalide.');
+    void store.commander('Awa', '622000001');
+    const r2 = http.expectOne(URL);
+    expect(r2.request.body.cleIdempotence).not.toBe(cle);
+    r2.error(new ProgressEvent('error'), { status: 0 });
+    await new Promise((r) => setTimeout(r));
+    store.ajouter(lait);
+    void store.commander('Awa', '622000001');
+    expect(http.expectOne(URL).request.body.cleIdempotence).not.toBe(r2.request.body.cleIdempotence);
+  });
+
+  it('produit plus disponible : retiré du panier, message du serveur', async () => {
+    const { store, http } = monter();
+    const p = store.commander('Awa', '622000000');
+    http.expectOne(URL).flush(
+      { code: 'PRODUIT_INDISPONIBLE', produits: ['p2'], message: "Un produit de votre panier n'est plus disponible." },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    expect(await p).toBeNull();
+    expect(store.lignes().map((l) => l.produitId)).toEqual(['p1']);
+    expect(store.erreur()).toContain('retiré de votre panier');
+  });
+
+  it('enlever jusqu’à zéro retire la ligne ; un autre commerce vide le panier', () => {
+    const { store } = monter();
+    store.enlever('p2');
+    expect(store.lignes().map((l) => l.produitId)).toEqual(['p1']);
+    store.ouvrir('m2');
+    expect(store.nombre()).toBe(0);
+  });
+});

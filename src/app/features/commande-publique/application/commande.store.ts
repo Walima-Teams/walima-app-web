@@ -1,0 +1,120 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { messageDErreur } from '../../../shared/message-erreur';
+import { Commande, CommandeApi, LigneCommande } from '../data-access/commande.api';
+
+/** Le serveur refuse au-delà de 99 par produit (`LigneCommandeDto`). */
+export const QUANTITE_MAX = 99;
+
+/**
+ * Panier du catalogue public et suivi de la commande (sans compte).
+ *
+ * Clé d'idempotence : une par panier. Elle est gardée si l'envoi se perd
+ * (réseau, erreur 5xx) : le réessai retombe sur la même commande, donc un seul
+ * débit. Elle est jetée quand le panier change ou que le serveur refuse (4xx),
+ * sinon le serveur rendrait l'ancienne commande au lieu de la nouvelle.
+ */
+@Injectable({ providedIn: 'root' })
+export class CommandeStore {
+  private readonly api = inject(CommandeApi);
+  private readonly _lignes = signal<LigneCommande[]>([]);
+  private readonly _commande = signal<Commande | null>(null);
+  private readonly _erreur = signal<string | null>(null);
+  private readonly _occupe = signal(false);
+  private merchantId: string | null = null;
+  private cle: string | null = null;
+
+  readonly lignes = this._lignes.asReadonly();
+  readonly commande = this._commande.asReadonly();
+  readonly erreur = this._erreur.asReadonly();
+  readonly occupe = this._occupe.asReadonly();
+  readonly total = computed(() => this._lignes().reduce((s, l) => s + l.prix * l.quantite, 0));
+  readonly nombre = computed(() => this._lignes().reduce((s, l) => s + l.quantite, 0));
+
+  /** Un autre commerce = un autre panier. */
+  ouvrir(merchantId: string): void {
+    if (this.merchantId === merchantId) return;
+    this.merchantId = merchantId;
+    this.changerPanier([]);
+  }
+
+  quantite(produitId: string): number {
+    return this._lignes().find((l) => l.produitId === produitId)?.quantite ?? 0;
+  }
+
+  ajouter(p: { id: string; nom: string; prix: number }): void {
+    const n = this.quantite(p.id);
+    if (n >= QUANTITE_MAX) return;
+    this.changerPanier(
+      n
+        ? this._lignes().map((l) => (l.produitId === p.id ? { ...l, quantite: n + 1 } : l))
+        : [...this._lignes(), { produitId: p.id, nom: p.nom, prix: p.prix, quantite: 1 }],
+    );
+  }
+
+  enlever(produitId: string): void {
+    this.changerPanier(
+      this._lignes()
+        .map((l) => (l.produitId === produitId ? { ...l, quantite: l.quantite - 1 } : l))
+        .filter((l) => l.quantite > 0),
+    );
+  }
+
+  /** Rend l'id de la commande créée, ou null (message dans `erreur`). */
+  async commander(nom: string, telephone: string): Promise<string | null> {
+    if (!this.merchantId || !this._lignes().length || this._occupe()) return null;
+    this.cle ??= crypto.randomUUID();
+    this._occupe.set(true);
+    this._erreur.set(null);
+    try {
+      const c = await firstValueFrom(
+        this.api.commander(this.merchantId, {
+          nom: nom.trim(),
+          telephone: telephone.trim(),
+          lignes: this._lignes().map((l) => ({ produitId: l.produitId, quantite: l.quantite })),
+          cleIdempotence: this.cle,
+        }),
+      );
+      this._commande.set(c);
+      this.changerPanier([]);
+      return c.id;
+    } catch (e) {
+      if (e instanceof HttpErrorResponse && e.status >= 400 && e.status < 500) {
+        this.cle = null;
+        // Produit retiré entre-temps : on l'ôte du panier, le client recommence.
+        const retires: unknown = e.error?.produits;
+        if (e.error?.code === 'PRODUIT_INDISPONIBLE' && Array.isArray(retires)) {
+          this._lignes.set(this._lignes().filter((l) => !retires.includes(l.produitId)));
+          this._erreur.set(
+            "Un produit n'est plus disponible : il a été retiré de votre panier. Rien n'a été débité. Vérifiez le total et recommencez.",
+          );
+          return null;
+        }
+      }
+      this._erreur.set(
+        e instanceof HttpErrorResponse && (e.status === 0 || e.status >= 500)
+          ? "La commande n'a pas pu être envoyée. Vérifiez votre connexion et réessayez : vous ne serez débité qu'une fois."
+          : messageDErreur(e),
+      );
+      return null;
+    } finally {
+      this._occupe.set(false);
+    }
+  }
+
+  /** Relit la commande (le serveur la passe à payée dès que le paiement est confirmé). */
+  async suivre(id: string): Promise<void> {
+    try {
+      this._commande.set(await firstValueFrom(this.api.suivre(id)));
+      this._erreur.set(null);
+    } catch (e) {
+      this._erreur.set(messageDErreur(e));
+    }
+  }
+
+  private changerPanier(lignes: LigneCommande[]): void {
+    this._lignes.set(lignes);
+    this.cle = null;
+  }
+}

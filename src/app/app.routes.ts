@@ -22,6 +22,14 @@ export const routes: Routes = [
       ),
   },
   {
+    // Suivi d'une commande sans compte (lien public, tâche 28.15).
+    path: 'commande/:id',
+    loadComponent: () =>
+      import('./features/commande-publique/presentation/commande-suivi-page').then(
+        (m) => m.CommandeSuiviPage,
+      ),
+  },
+  {
     // Compte utilisateur : une coque commune (menu, barre du haut) et une page par module.
     path: 'espace',
     canActivate: [utilisateurGuard],
