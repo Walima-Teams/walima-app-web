@@ -36,6 +36,16 @@ export const routes: Routes = [
       ),
   },
   {
+    // Le marché (28.19) : recherche entre commerces, panier à plusieurs commerces. Public.
+    path: 'marche',
+    loadComponent: () => import('./features/marche/presentation/marche-page').then((m) => m.MarchePage),
+  },
+  {
+    path: 'marche/panier/:id',
+    loadComponent: () =>
+      import('./features/marche/presentation/panier-suivi-page').then((m) => m.PanierSuiviPage),
+  },
+  {
     // Compte utilisateur : une coque commune (menu, barre du haut) et une page par module.
     path: 'espace',
     canActivate: [utilisateurGuard],
