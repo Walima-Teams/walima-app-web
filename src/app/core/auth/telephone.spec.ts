@@ -15,6 +15,15 @@ describe('numéro guinéen', () => {
     expect(normaliserTelephone('')).toBeNull();
   });
 
+  it('9 chiffres d\'un préfixe non attribué (règle du serveur) sont refusés', () => {
+    for (const s of ['640252532', '672112233', '690112233', '122112233']) {
+      expect(normaliserTelephone(s)).toBeNull();
+    }
+    for (const s of ['602112233', '610112233', '630112233', '655112233', '664112233']) {
+      expect(normaliserTelephone(s)).toBe('+224' + s);
+    }
+  });
+
   it('un numéro national qui commence par 224 garde ses chiffres', () => {
     expect(chiffresNationaux('224112233')).toBe('224112233');
   });

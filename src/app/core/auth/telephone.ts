@@ -2,7 +2,11 @@
 // l'inscription et le code secret oublié (même règle que l'app : indicatif affiché, non saisi).
 
 export const INDICATIF = '+224';
-export const ERREUR_TELEPHONE = 'Le numéro doit avoir 9 chiffres après +224 (ex. 622 11 22 33).';
+export const ERREUR_TELEPHONE = "Ce numéro n'est pas un mobile guinéen valide : 9 chiffres après +224 (ex. 622 11 22 33).";
+
+// Mobiles guinéens selon libphonenumber, la règle du serveur (@IsPhoneNumber('GN')) : 60 à 63, 65 et 66.
+// 640… a 9 chiffres mais n'est attribué à personne. Même règle dans l'app (numero_guineen.dart).
+const MOBILE_GUINEEN = /^6[0-356]\d{7}$/;
 
 // Une saisie faite seulement de chiffres et de signes de numéro est un téléphone ; sinon c'est un e-mail.
 export function estSaisieTelephone(saisie: string): boolean {
@@ -22,10 +26,10 @@ export function grouperTelephone(chiffres: string): string {
   return [chiffres.slice(0, 3), ...(chiffres.slice(3).match(/\d{1,2}/g) ?? [])].filter(Boolean).join(' ');
 }
 
-// Format envoyé au serveur : +224 suivi de 9 chiffres, ou null si le numéro n'a pas 9 chiffres.
+// Format envoyé au serveur : +224 suivi de 9 chiffres, ou null si ce n'est pas un mobile guinéen.
 export function normaliserTelephone(saisie: string): string | null {
   const chiffres = chiffresNationaux(saisie);
-  return /^\d{9}$/.test(chiffres) ? INDICATIF + chiffres : null;
+  return MOBILE_GUINEEN.test(chiffres) ? INDICATIF + chiffres : null;
 }
 
 // Identifiant de connexion (ou de code oublié) : l'e-mail tel quel, sinon le téléphone normalisé.
