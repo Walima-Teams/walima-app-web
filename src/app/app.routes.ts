@@ -96,6 +96,12 @@ export const routes: Routes = [
           import('./features/catalogue/presentation/catalogue-page').then((m) => m.CataloguePage),
       },
       {
+        path: 'catalogue/:produitId',
+        canActivate: [marchandGuard],
+        loadComponent: () =>
+          import('./features/catalogue/presentation/fiche-produit-page').then((m) => m.FicheProduitPage),
+      },
+      {
         path: 'ventes',
         canActivate: [marchandGuard],
         loadComponent: () =>

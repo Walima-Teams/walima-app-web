@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { API } from '../../../core/auth/auth.service';
-import { CatalogueStore, POIDS_PHOTO_MAX, refusPhoto } from './catalogue.store';
+import { CatalogueStore, POIDS_PHOTO_MAX, SaisieFiche, champsFiche, refusPhoto } from './catalogue.store';
 
 const env = (data: unknown) => ({ statusCode: 200, message: 'ok', data });
 const attendre = () => new Promise((r) => setTimeout(r));
@@ -23,6 +23,97 @@ describe('refusPhoto', () => {
     expect(refusPhoto({ name: 'a.gif', type: 'image/gif', size: 10 })).toContain('JPEG, PNG ou WebP');
     expect(refusPhoto({ name: 'a.png', type: 'image/png', size: POIDS_PHOTO_MAX + 1 })).toContain('5 Mo');
     expect(refusPhoto({ name: 'a.png', type: 'image/png', size: 0 })).toContain('vide');
+  });
+});
+
+describe('champsFiche (28.22c)', () => {
+  const saisie = (s: Partial<SaisieFiche> = {}): SaisieFiche => ({
+    nom: ' Riz local ', prix: '25000', stock: '', remiseType: 'aucune', remiseValeur: '', description: ' Sac de 5 kg ',
+    categorieId: null, caracteristiques: [], pointsForts: [], ...s,
+  });
+
+  it('nettoie la saisie : stock vide = non suivi, lignes vides ignorées', () => {
+    expect(champsFiche(saisie({
+      caracteristiques: [{ libelle: ' Poids ', valeur: ' 5 kg ' }, { libelle: ' ', valeur: '' }],
+      pointsForts: [' Cultivé à Kindia ', '  '],
+    }))).toEqual({
+      nom: 'Riz local', prix: 25000, stock: null, remise: null, description: 'Sac de 5 kg', categorieId: null,
+      caracteristiques: [{ libelle: 'Poids', valeur: '5 kg' }], pointsForts: ['Cultivé à Kindia'],
+    });
+  });
+
+  it('garde stock 0 et les remises valides', () => {
+    expect(champsFiche(saisie({ stock: 0, remiseType: 'pourcentage', remiseValeur: '10' }))).toMatchObject({ stock: 0, remise: { type: 'pourcentage', valeur: 10 } });
+    expect(champsFiche(saisie({ remiseType: 'montant', remiseValeur: 24999 }))).toMatchObject({ remise: { type: 'montant', valeur: 24999 } });
+  });
+
+  it.each([
+    [{ nom: 'R' }, '2 à 80'],
+    [{ prix: '0' }, 'prix'],
+    [{ prix: '12.5' }, 'prix'],
+    [{ stock: '-1' }, 'stock'],
+    [{ stock: '1000001' }, 'stock'],
+    [{ remiseType: 'pourcentage', remiseValeur: '100' }, '1 à 99'],
+    [{ remiseType: 'pourcentage', remiseValeur: '' }, '1 à 99'],
+    [{ remiseType: 'montant', remiseValeur: '25000' }, 'inférieur au prix'],
+    [{ caracteristiques: [{ libelle: 'Poids', valeur: ' ' }] }, 'libellé et une valeur'],
+    [{ caracteristiques: Array.from({ length: 7 }, (_, i) => ({ libelle: `L${i}`, valeur: 'v' })) }, 'Au plus 6'],
+    [{ caracteristiques: [{ libelle: 'x'.repeat(31), valeur: 'v' }] }, '30 caractères'],
+    [{ pointsForts: Array.from({ length: 11 }, (_, i) => `P${i}`) }, 'Au plus 10'],
+    [{ pointsForts: ['x'.repeat(81)] }, '80 caractères'],
+    [{ description: 'x'.repeat(501) }, '500'],
+  ] as [Partial<SaisieFiche>, string][])('refuse %j', (s, motif) => {
+    expect(champsFiche(saisie(s))).toContain(motif);
+  });
+});
+
+describe('CatalogueStore : fiche d’un produit (28.22c)', () => {
+  const produit = { id: 'p1', nom: 'Riz', prix: 25000, prixRemise: 25000, remise: null, stock: 3, description: null, categorieId: null, photos: [], active: true, caracteristiques: [], pointsForts: [] };
+  const fiche = {
+    ...produit,
+    statistiques: { mois: [{ mois: '2026-11', montant: 50000, unites: 2 }], montant: 50000, unites: 2 },
+    dernieresCommandes: [],
+    notes: [{ id: 'n1', texte: 'Recommander', echeance: '2026-12-01T09:00:00.000Z' }],
+  };
+
+  async function ouvrir() {
+    const m = monter();
+    const p = m.store.chargerFiche('p1');
+    m.http.expectOne(`${API}/merchants/produits/p1`).flush(env(fiche));
+    m.http.expectOne(`${API}/merchants/produits/categories`).flush(env([]));
+    await p;
+    return m;
+  }
+
+  it('enregistre sans photos ni relecture : la fiche garde ses statistiques et prend le produit rendu', async () => {
+    const { store, http } = await ouvrir();
+    const p = store.enregistrerFiche({ stock: 0, remise: { type: 'pourcentage', valeur: 10 } });
+    const req = http.expectOne(`${API}/merchants/produits/p1`);
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ stock: 0, remise: { type: 'pourcentage', valeur: 10 } });
+    req.flush(env({ ...produit, stock: 0, remise: { type: 'pourcentage', valeur: 10 }, prixRemise: 22500 }));
+    expect(await p).toBe(true);
+    http.verify(); // aucune relecture
+    expect(store.fiche()).toMatchObject({ stock: 0, prixRemise: 22500, statistiques: { montant: 50000 }, notes: [{ id: 'n1' }] });
+  });
+
+  it('ajoute et supprime une note ; un rappel vide n’envoie rien', async () => {
+    const { store, http } = await ouvrir();
+    expect(await store.ajouterNote('  ', new Date())).toBe(false);
+    expect(store.erreur()).toContain('1 à 200');
+    const p = store.ajouterNote(' Payer le fournisseur ', new Date('2026-12-05T10:30:00Z'));
+    const req = http.expectOne(`${API}/merchants/produits/p1/notes`);
+    expect(req.request.body).toEqual({ texte: 'Payer le fournisseur', echeance: '2026-12-05T10:30:00.000Z' });
+    req.flush(env({ id: 'n2', texte: 'Payer le fournisseur', echeance: '2026-12-05T10:30:00.000Z' }));
+    expect(await p).toBe(true);
+    expect(store.fiche()?.notes.map((n) => n.id)).toEqual(['n1', 'n2']);
+
+    const s = store.supprimerNote('n1');
+    const del = http.expectOne(`${API}/merchants/produits/p1/notes/n1`);
+    expect(del.request.method).toBe('DELETE');
+    del.flush(env({ supprimee: true }));
+    expect(await s).toBe(true);
+    expect(store.fiche()?.notes.map((n) => n.id)).toEqual(['n2']);
   });
 });
 

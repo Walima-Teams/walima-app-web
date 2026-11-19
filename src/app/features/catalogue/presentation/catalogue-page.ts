@@ -1,6 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
@@ -11,16 +12,9 @@ import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { montantEnLettres } from '../../../shared/montant-en-lettres';
 import { annoncer, toasterRetours } from '../../../shared/retours';
-import { CatalogueStore, PHOTOS_MAX, PhotoAEnregistrer, refusPhoto } from '../application/catalogue.store';
+import { CatalogueStore, refusPhoto } from '../application/catalogue.store';
 import { Categorie, Produit } from '../data-access/catalogue.api';
-
-/** Photo dans le panneau : déjà enregistrée (`cle`) ou nouveau fichier (`fichier`, aperçu local). */
-interface PhotoPanneau {
-  id: number;
-  cle: string | null;
-  fichier: File | null;
-  apercu: string | null;
-}
+import { EditeurPhotos, PhotoPanneau, libererApercus, photosAEditer, photosAEnregistrer } from './editeur-photos';
 
 /** Filtre de la grille : tout, sans catégorie, ou l'id d'une catégorie. */
 type Filtre = 'tout' | 'sans' | string;
@@ -28,7 +22,7 @@ type Filtre = 'tout' | 'sans' | string;
 /** Écran du marchand : catalogue en grille de cartes, création et modification dans un panneau latéral (28.21b). */
 @Component({
   selector: 'app-catalogue-page',
-  imports: [DecimalPipe, FormsModule, ButtonModule, ConfirmDialogModule, DialogModule, DrawerModule, InputTextModule, SelectModule, TextareaModule],
+  imports: [DecimalPipe, FormsModule, RouterLink, EditeurPhotos, ButtonModule, ConfirmDialogModule, DialogModule, DrawerModule, InputTextModule, SelectModule, TextareaModule],
   providers: [ConfirmationService],
   template: `
     <div class="wl-page">
@@ -93,7 +87,7 @@ type Filtre = 'tout' | 'sans' | string;
         <ul class="cat-grille">
           @for (p of visibles(); track p.id) {
             <li class="cat-produit" [class.cat-retire]="!p.active">
-              <button type="button" class="cat-vignette" (click)="ouvrir(p)" [attr.aria-label]="'Modifier ' + p.nom">
+              <a class="cat-vignette" [routerLink]="p.id" [attr.aria-label]="'Fiche de ' + p.nom + ' : ventes et détails'">
                 @if (p.photos[0]?.url; as url) {
                   <img [src]="url" alt="" loading="lazy" (error)="masquer($event)" />
                 } @else {
@@ -101,7 +95,7 @@ type Filtre = 'tout' | 'sans' | string;
                 }
                 @if (p.photos.length > 1) { <span class="cat-nb">{{ p.photos.length }} photos</span> }
                 @if (!p.active) { <span class="cat-etat">Retiré</span> }
-              </button>
+              </a>
               <div class="cat-corps">
                 @if (nomCategorie(p.categorieId); as cat) { <p class="wl-etiquette">{{ cat }}</p> }
                 <h2 class="cat-nom">{{ p.nom }}</h2>
@@ -136,44 +130,7 @@ type Filtre = 'tout' | 'sans' | string;
         </div>
       </ng-template>
       <form id="cat-produit" class="wl-formulaire" (submit)="enregistrer($event)" (keydown.escape)="demanderFermeture()">
-        <div class="wl-champ">
-          <span class="wl-label" id="lib-photos">Photos ({{ photos().length }} sur {{ max }})</span>
-          <span class="wl-aide">La première est la photo principale. Glissez une photo sur une autre pour changer l'ordre. JPEG, PNG ou WebP, 5 Mo au plus.</span>
-          <ol class="cat-photos" aria-labelledby="lib-photos">
-            @for (ph of photos(); track ph.id; let i = $index, premier = $first, dernier = $last) {
-              <li class="cat-photo" draggable="true" [class.cat-glisse]="glisse() === i"
-                  (dragstart)="glisse.set(i)" (dragend)="glisse.set(null)" (dragover)="$event.preventDefault()" (drop)="deposerSur($event, i)">
-                @if (ph.apercu) {
-                  <img [src]="ph.apercu" [alt]="'Photo ' + (i + 1)" (error)="masquer($event)" />
-                } @else {
-                  <span class="cat-indispo">Photo indisponible</span>
-                }
-                @if (premier) { <span class="cat-principale">Principale</span> }
-                <span class="cat-photo-actions">
-                  <button type="button" [disabled]="premier" [attr.aria-label]="'Avancer la photo ' + (i + 1)" (click)="deplacer(i, i - 1)">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-                  </button>
-                  <button type="button" [disabled]="dernier" [attr.aria-label]="'Reculer la photo ' + (i + 1)" (click)="deplacer(i, i + 1)">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-                  </button>
-                  <button type="button" [attr.aria-label]="'Retirer la photo ' + (i + 1)" (click)="retirerPhoto(i)">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-                  </button>
-                </span>
-              </li>
-            }
-            @if (photos().length < max) {
-              <li class="cat-depot-case">
-                <label class="cat-depot" [class.cat-survol]="survolDepot()"
-                       (dragover)="survoler($event)" (dragleave)="survolDepot.set(false)" (drop)="deposerFichiers($event)">
-                  <input type="file" class="cat-cache" accept="image/jpeg,image/png,image/webp" multiple (change)="choisir($event)" />
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/><path d="M16 5h6M19 2v6"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>
-                  <span>Glissez vos photos ici <span class="cat-choisir">ou choisissez-les</span></span>
-                </label>
-              </li>
-            }
-          </ol>
-        </div>
+        <app-editeur-photos [(photos)]="photos" />
 
         <label class="wl-champ">
           <span class="wl-label">Nom du produit</span>
@@ -252,7 +209,7 @@ type Filtre = 'tout' | 'sans' | string;
     .cat-filtre span { margin-left: .4rem; font-weight: 500; opacity: .75; }
     .cat-filtre:hover { color: var(--wl-bleu); border-color: var(--wl-bleu-vif); }
     .cat-filtre[aria-pressed='true'] { color: #fff; background: var(--wl-bleu); border-color: var(--wl-bleu); }
-    .cat-filtre:focus-visible, .cat-vignette:focus-visible, .cat-photo-actions button:focus-visible, .cat-fermer:focus-visible, .cat-lien:focus-visible { outline: 0; box-shadow: var(--wl-focus); }
+    .cat-filtre:focus-visible, .cat-vignette:focus-visible, .cat-fermer:focus-visible, .cat-lien:focus-visible { outline: 0; box-shadow: var(--wl-focus); }
 
     .cat-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
     .cat-produit { display: flex; flex-direction: column; overflow: hidden; background: var(--wl-surface); border-radius: 1.25rem; box-shadow: var(--wl-ombre-carte); transition: transform .3s ease, box-shadow .3s ease; }
@@ -278,26 +235,6 @@ type Filtre = 'tout' | 'sans' | string;
     .cat-fermer:hover { color: var(--wl-bleu); background: var(--wl-fond); }
     .cat-fermer svg { width: 1.25rem; height: 1.25rem; }
 
-    .cat-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; margin: .25rem 0 0; padding: 0; list-style: none; }
-    .cat-photo { position: relative; aspect-ratio: 1; overflow: hidden; background: var(--wl-fond-2); border-radius: .75rem; cursor: grab; }
-    .cat-photo:first-child { grid-column: span 2; grid-row: span 2; }
-    .cat-photo img { width: 100%; height: 100%; object-fit: cover; }
-    .cat-glisse { opacity: .4; }
-    .cat-indispo { display: grid; height: 100%; place-items: center; padding: .5rem; font-size: .75rem; text-align: center; color: var(--wl-discret); }
-    .cat-principale { position: absolute; left: .4rem; top: .4rem; padding: .15rem .55rem; font-size: .7rem; font-weight: 700; color: #fff; background: var(--wl-bleu); border-radius: 999px; }
-    .cat-photo-actions { position: absolute; right: .3rem; bottom: .3rem; display: flex; gap: .25rem; }
-    .cat-photo-actions button { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; padding: 0; color: var(--wl-nuit); background: rgb(255 255 255 / .92); border: 0; border-radius: 999px; cursor: pointer; }
-    .cat-photo-actions button:disabled { opacity: .35; cursor: default; }
-    .cat-photo-actions svg { width: 1rem; height: 1rem; }
-    .cat-depot-case:only-child { grid-column: 1 / -1; }
-    .cat-depot { position: relative; display: grid; place-items: center; align-content: center; gap: .35rem; height: 100%; min-height: 7rem; box-sizing: border-box; padding: .75rem; font-size: .75rem; text-align: center; color: var(--wl-texte-doux); border: 2px dashed var(--wl-bordure); border-radius: .75rem; cursor: pointer; transition: color .2s, border-color .2s, background .2s; }
-    .cat-depot-case:only-child .cat-depot { min-height: 10rem; font-size: .875rem; }
-    .cat-depot:hover, .cat-survol { color: var(--wl-bleu); background: rgb(27 68 188 / .05); border-color: var(--wl-bleu); }
-    .cat-depot:focus-within { box-shadow: var(--wl-focus); }
-    .cat-depot svg { width: 1.75rem; height: 1.75rem; }
-    .cat-choisir { display: block; font-weight: 600; color: var(--wl-bleu); text-decoration: underline; }
-    .cat-cache { position: absolute; width: 1px; height: 1px; opacity: 0; }
-
     .cat-lien { justify-self: start; padding: 0; font: inherit; font-size: .8125rem; font-weight: 600; color: var(--wl-bleu); background: none; border: 0; border-radius: .25rem; cursor: pointer; }
     .cat-lien:hover { text-decoration: underline; }
     .cat-compteur { justify-self: end; }
@@ -307,7 +244,7 @@ type Filtre = 'tout' | 'sans' | string;
     .cat-renom { flex: 1; min-width: 9rem; }
 
     @media (prefers-reduced-motion: reduce) {
-      .cat-produit, .cat-vignette img, .cat-filtre, .cat-depot { transition: none; }
+      .cat-produit, .cat-vignette img, .cat-filtre { transition: none; }
       .cat-produit:hover { transform: none; }
       .cat-produit:hover .cat-vignette img { transform: none; }
     }
@@ -317,7 +254,6 @@ export class CataloguePage implements OnInit, OnDestroy {
   protected readonly store = inject(CatalogueStore);
   private readonly toast = inject(MessageService);
   private readonly confirmation = inject(ConfirmationService);
-  protected readonly max = PHOTOS_MAX;
 
   protected readonly filtre = signal<Filtre>('tout');
   protected readonly categoriesOuvertes = signal(false);
@@ -328,9 +264,6 @@ export class CataloguePage implements OnInit, OnDestroy {
   protected readonly description = signal('');
   protected readonly categorieId = signal<string | null>(null);
   protected readonly photos = signal<PhotoPanneau[]>([]);
-  protected readonly glisse = signal<number | null>(null);
-  protected readonly survolDepot = signal(false);
-  private suivant = 0;
   private etatInitial = '';
 
   /** Nombre de produits par catégorie (`null` = sans catégorie). */
@@ -364,7 +297,7 @@ export class CataloguePage implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.liberer(this.photos());
+    libererApercus(this.photos());
   }
 
   protected lettres(n: number): string {
@@ -381,12 +314,12 @@ export class CataloguePage implements OnInit, OnDestroy {
   }
 
   protected ouvrir(p: Produit | null): void {
-    this.liberer(this.photos());
+    libererApercus(this.photos());
     this.nom.set(p?.nom ?? '');
     this.prix.set(p ? p.prix : '');
     this.description.set(p?.description ?? '');
     this.categorieId.set(p?.categorieId ?? null);
-    this.photos.set((p?.photos ?? []).map((ph) => ({ id: this.suivant++, cle: ph.cle, fichier: null, apercu: ph.url })));
+    this.photos.set(photosAEditer(p?.photos ?? []));
     this.etatInitial = this.etat();
     this.panneau.set({ id: p?.id ?? null });
   }
@@ -417,8 +350,7 @@ export class CataloguePage implements OnInit, OnDestroy {
     const champs = ouvert.id
       ? { nom, prix, description, categorieId: this.categorieId() }
       : { nom, prix, ...(description ? { description } : {}), ...(this.categorieId() ? { categorieId: this.categorieId() } : {}) };
-    const photos: PhotoAEnregistrer[] = this.photos().map((ph) => ph.fichier ?? (ph.cle as string));
-    if (await this.store.enregistrer(ouvert.id, champs, photos)) {
+    if (await this.store.enregistrer(ouvert.id, champs, photosAEnregistrer(this.photos()))) {
       annoncer(this.toast, 'success', ouvert.id ? `« ${nom} » est enregistré.` : `« ${nom} » est ajouté au catalogue.`);
       this.fermer();
     }
@@ -428,47 +360,6 @@ export class CataloguePage implements OnInit, OnDestroy {
     if (await this.store.modifier(p.id, { active: !p.active })) {
       annoncer(this.toast, 'success', p.active ? `« ${p.nom} » retiré du catalogue.` : `« ${p.nom} » remis au catalogue.`);
     }
-  }
-
-  protected choisir(e: Event): void {
-    const champ = e.target as HTMLInputElement;
-    this.ajouterFichiers(Array.from(champ.files ?? []));
-    champ.value = ''; // rechoisir le même fichier redéclenche `change`
-  }
-
-  protected survoler(e: DragEvent): void {
-    e.preventDefault();
-    this.survolDepot.set(true);
-  }
-
-  protected deposerFichiers(e: DragEvent): void {
-    e.preventDefault();
-    this.survolDepot.set(false);
-    this.ajouterFichiers(Array.from(e.dataTransfer?.files ?? []));
-  }
-
-  /** Lâcher sur une photo : des fichiers venus de l'ordinateur s'ajoutent, une photo du panneau change de place. */
-  protected deposerSur(e: DragEvent, cible: number): void {
-    e.preventDefault();
-    const fichiers = Array.from(e.dataTransfer?.files ?? []);
-    if (fichiers.length) return this.ajouterFichiers(fichiers);
-    const source = this.glisse();
-    this.glisse.set(null);
-    if (source !== null) this.deplacer(source, cible);
-  }
-
-  protected deplacer(de: number, vers: number): void {
-    const liste = [...this.photos()];
-    if (vers < 0 || vers >= liste.length || de === vers) return;
-    const [ph] = liste.splice(de, 1);
-    liste.splice(vers, 0, ph);
-    this.photos.set(liste);
-  }
-
-  protected retirerPhoto(i: number): void {
-    const liste = [...this.photos()];
-    this.liberer(liste.splice(i, 1));
-    this.photos.set(liste);
   }
 
   protected async ajouterCategorie(e: Event, champ: HTMLInputElement): Promise<void> {
@@ -540,32 +431,10 @@ export class CataloguePage implements OnInit, OnDestroy {
     }
   }
 
-  private ajouterFichiers(fichiers: File[]): void {
-    const liste = [...this.photos()];
-    for (const f of fichiers) {
-      const refus = refusPhoto(f);
-      if (refus) {
-        annoncer(this.toast, 'warn', refus);
-        continue;
-      }
-      if (liste.length >= PHOTOS_MAX) {
-        annoncer(this.toast, 'warn', `${PHOTOS_MAX} photos au plus par produit : les suivantes ne sont pas ajoutées.`);
-        break;
-      }
-      liste.push({ id: this.suivant++, cle: null, fichier: f, apercu: URL.createObjectURL(f) });
-    }
-    this.photos.set(liste);
-  }
-
   private fermer(): void {
-    this.liberer(this.photos());
+    libererApercus(this.photos());
     this.photos.set([]);
     this.panneau.set(null);
-  }
-
-  /** Libère les aperçus locaux (les adresses du stockage n'en ont pas besoin). */
-  private liberer(photos: PhotoPanneau[]): void {
-    for (const ph of photos) if (ph.fichier && ph.apercu) URL.revokeObjectURL(ph.apercu);
   }
 
   /** Empreinte de la saisie, pour ne demander confirmation que s'il y a quelque chose à perdre. */

@@ -18,6 +18,39 @@ export interface Produit {
   /** La première est la principale (28.21). */
   photos: PhotoProduit[];
   active: boolean;
+  /** 28.22b : ce que paie le client, calculé par le serveur (= `prix` sans remise). */
+  remise: Remise | null;
+  prixRemise: number;
+  /** Unités en vente ; `null` = non suivi (illimité). */
+  stock: number | null;
+  /** 28.22a : au plus 6 paires, au plus 10 points forts. */
+  caracteristiques: Caracteristique[];
+  pointsForts: string[];
+}
+
+export interface Caracteristique {
+  libelle: string;
+  valeur: string;
+}
+
+/** Rappel daté écrit par le marchand sur un produit (sans notification). */
+export interface NoteProduit {
+  id: string;
+  texte: string;
+  /** Date ISO. */
+  echeance: string;
+}
+
+/** Fiche d'un produit (28.22a) : le produit, ses ventes payées des 6 derniers mois, ses 4 dernières commandes payées, ses notes. */
+export interface FicheProduit extends Produit {
+  statistiques: {
+    /** Mois `AAAA-MM`, du plus ancien au mois en cours. */
+    mois: { mois: string; montant: number; unites: number }[];
+    montant: number;
+    unites: number;
+  };
+  dernieresCommandes: { reference: string; nomClient: string; payeeLe: string; quantite: number; montant: number }[];
+  notes: NoteProduit[];
 }
 
 export interface Categorie {
@@ -34,6 +67,11 @@ export interface ChampsProduit {
   description?: string;
   categorieId?: string | null;
   active?: boolean;
+  /** Remplacent toute la liste. */
+  caracteristiques?: Caracteristique[];
+  pointsForts?: string[];
+  stock?: number | null;
+  remise?: Remise | null;
 }
 
 /** Remise d'un produit (28.22b) : pourcentage (1–99) ou montant en GNF. */
@@ -114,8 +152,29 @@ export class CatalogueApi {
     return this.http.post(`${API}/merchants/produits`, champs);
   }
 
-  modifier(id: string, champs: ChampsProduit): Observable<unknown> {
-    return this.http.patch(`${API}/merchants/produits/${encodeURIComponent(id)}`, champs);
+  /** Rend le produit tel qu'enregistré (prix remisé compris). */
+  modifier(id: string, champs: ChampsProduit): Observable<Produit> {
+    return this.http
+      .patch<Enveloppe<Produit>>(`${API}/merchants/produits/${encodeURIComponent(id)}`, champs)
+      .pipe(map((r) => r.data));
+  }
+
+  fiche(id: string): Observable<FicheProduit> {
+    return this.http
+      .get<Enveloppe<FicheProduit>>(`${API}/merchants/produits/${encodeURIComponent(id)}`)
+      .pipe(map((r) => r.data));
+  }
+
+  ajouterNote(produitId: string, texte: string, echeance: string): Observable<NoteProduit> {
+    return this.http
+      .post<Enveloppe<NoteProduit>>(`${API}/merchants/produits/${encodeURIComponent(produitId)}/notes`, { texte, echeance })
+      .pipe(map((r) => r.data));
+  }
+
+  supprimerNote(produitId: string, noteId: string): Observable<unknown> {
+    return this.http.delete(
+      `${API}/merchants/produits/${encodeURIComponent(produitId)}/notes/${encodeURIComponent(noteId)}`,
+    );
   }
 
   /** Adresse de dépôt signée pour une photo : type et poids exacts, sinon le stockage refuse. */
