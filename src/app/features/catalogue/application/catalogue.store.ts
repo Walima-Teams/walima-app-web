@@ -1,24 +1,47 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 import { messageDErreur } from '../../../shared/message-erreur';
-import { CatalogueApi, CataloguePublic, Produit } from '../data-access/catalogue.api';
+import { CommerceApi } from '../../commerce/data-access/commerce.api';
+import { CatalogueApi, CataloguePublic, Categorie, ChampsProduit, Produit } from '../data-access/catalogue.api';
 
 /** Lien public à partager : même origine que l'app web, route `/c/:id`. */
 export function lienPublic(origine: string, merchantId: string): string {
   return `${origine}/c/${merchantId}`;
 }
 
+/** Mêmes limites que le back (28.21a) : 5 photos, JPEG/PNG/WebP, 5 Mo chacune. */
+export const PHOTOS_MAX = 5;
+export const POIDS_PHOTO_MAX = 5 * 1024 * 1024;
+export const TYPES_PHOTO = ['image/jpeg', 'image/png', 'image/webp'];
+
+/** Motif du refus d'une photo, ou `null` si elle est acceptable. */
+export function refusPhoto(f: { name: string; type: string; size: number }): string | null {
+  if (!TYPES_PHOTO.includes(f.type)) return `« ${f.name} » n'est pas une photo JPEG, PNG ou WebP.`;
+  if (f.size > POIDS_PHOTO_MAX) return `« ${f.name} » dépasse 5 Mo.`;
+  if (f.size === 0) return `« ${f.name} » est vide.`;
+  return null;
+}
+
+/** Photo du panneau : déjà sur le stockage (clé) ou nouveau fichier à déposer à l'enregistrement. */
+export type PhotoAEnregistrer = string | File;
+
+/** Motif écrit pour le marchand : affiché tel quel (les autres erreurs passent par `messageDErreur`). */
+class Refus extends Error {}
+
 /** État du catalogue du marchand (écran privé) et du catalogue public (lien partagé). */
 @Injectable({ providedIn: 'root' })
 export class CatalogueStore {
   private readonly api = inject(CatalogueApi);
+  private readonly stockage = inject(CommerceApi);
   private readonly _produits = signal<Produit[]>([]);
+  private readonly _categories = signal<Categorie[]>([]);
   private readonly _commerceId = signal<string | null>(null);
   private readonly _public = signal<CataloguePublic | null>(null);
   private readonly _erreur = signal<string | null>(null, { equal: () => false }); // chaque retour redevient un toast
   private readonly _occupe = signal(false);
 
   readonly produits = this._produits.asReadonly();
+  readonly categories = this._categories.asReadonly();
   readonly commerceId = this._commerceId.asReadonly();
   readonly catalogue = this._public.asReadonly();
   readonly erreur = this._erreur.asReadonly();
@@ -30,17 +53,47 @@ export class CatalogueStore {
 
   charger(): Promise<void> {
     return this.executer(async () => {
-      this._commerceId.set(await firstValueFrom(this.api.monCommerceId()));
-      this._produits.set(await firstValueFrom(this.api.mesProduits()));
+      const [id, produits, categories] = await Promise.all([
+        firstValueFrom(this.api.monCommerceId()),
+        firstValueFrom(this.api.mesProduits()),
+        firstValueFrom(this.api.mesCategories()),
+      ]);
+      this._commerceId.set(id);
+      this._produits.set(produits);
+      this._categories.set(categories);
     });
   }
 
-  creer(nom: string, prix: number): Promise<boolean> {
-    return this.ecrire(() => this.api.creer(nom.trim(), prix));
+  /**
+   * Crée (`id` nul) ou modifie un produit : dépose d'abord les nouveaux fichiers (en parallèle),
+   * puis envoie les clés dans l'ordre affiché, la première étant la principale.
+   */
+  enregistrer(id: string | null, champs: Omit<ChampsProduit, 'photos'>, photos: PhotoAEnregistrer[]): Promise<boolean> {
+    return this.ecrire(async () => {
+      const refus = photos.filter((p): p is File => typeof p !== 'string').map(refusPhoto).find((r) => r);
+      if (refus) throw new Refus(refus);
+      if (photos.length > PHOTOS_MAX) throw new Refus(`${PHOTOS_MAX} photos au plus par produit.`);
+      const cles = await Promise.all(photos.map((p) => (typeof p === 'string' ? p : this.deposer(p))));
+      const envoi: ChampsProduit = { ...champs, photos: cles };
+      await firstValueFrom(id ? this.api.modifier(id, envoi) : this.api.creer(envoi));
+    });
   }
 
-  modifier(id: string, champs: { nom?: string; prix?: number; active?: boolean }): Promise<boolean> {
-    return this.ecrire(() => this.api.modifier(id, champs));
+  modifier(id: string, champs: ChampsProduit): Promise<boolean> {
+    return this.ecrire(() => firstValueFrom(this.api.modifier(id, champs)));
+  }
+
+  creerCategorie(nom: string): Promise<boolean> {
+    return this.ecrireCategories(this.api.creerCategorie(nom.trim()), false);
+  }
+
+  renommerCategorie(id: string, nom: string): Promise<boolean> {
+    return this.ecrireCategories(this.api.renommerCategorie(id, nom.trim()), false);
+  }
+
+  /** Les produits de la catégorie restent, sans catégorie : on les relit aussi. */
+  supprimerCategorie(id: string): Promise<boolean> {
+    return this.ecrireCategories(this.api.supprimerCategorie(id), true);
   }
 
   chargerPublic(merchantId: string): Promise<void> {
@@ -48,11 +101,36 @@ export class CatalogueStore {
     return this.executer(async () => this._public.set(await firstValueFrom(this.api.public(merchantId))));
   }
 
-  private async ecrire(appel: () => ReturnType<CatalogueApi['creer']>): Promise<boolean> {
+  private async deposer(f: File): Promise<string> {
+    const { url, key } = await firstValueFrom(this.api.urlPhoto(f.type, f.size));
+    try {
+      await firstValueFrom(this.stockage.deposer(url, f));
+    } catch {
+      throw new Refus(`La photo « ${f.name} » n'a pas pu être envoyée. Vérifie la connexion et réessaie.`);
+    }
+    return key;
+  }
+
+  private async ecrire(action: () => Promise<unknown>): Promise<boolean> {
     let ok = false;
     await this.executer(async () => {
-      await firstValueFrom(appel());
+      await action();
       this._produits.set(await firstValueFrom(this.api.mesProduits()));
+      ok = true;
+    });
+    return ok;
+  }
+
+  private async ecrireCategories(appel: Observable<unknown>, relireProduits: boolean): Promise<boolean> {
+    let ok = false;
+    await this.executer(async () => {
+      await firstValueFrom(appel);
+      const [categories, produits] = await Promise.all([
+        firstValueFrom(this.api.mesCategories()),
+        relireProduits ? firstValueFrom(this.api.mesProduits()) : Promise.resolve(this._produits()),
+      ]);
+      this._categories.set(categories);
+      this._produits.set(produits);
       ok = true;
     });
     return ok;
@@ -64,7 +142,7 @@ export class CatalogueStore {
     try {
       await action();
     } catch (e) {
-      this._erreur.set(messageDErreur(e));
+      this._erreur.set(e instanceof Refus ? e.message : messageDErreur(e));
     } finally {
       this._occupe.set(false);
     }

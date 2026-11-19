@@ -34,8 +34,8 @@ import { CatalogueStore } from '../application/catalogue.store';
           <ul>
             @for (p of c.produits; track p.id) {
               <li class="produit">
-                @if (p.photoUrl) {
-                  <img [src]="p.photoUrl" [alt]="p.nom" loading="lazy" />
+                @if (p.photos[0]; as photo) {
+                  <img [src]="photo" [alt]="p.nom" loading="lazy" />
                 }
                 <div>
                   <p>{{ p.nom }}</p>
