@@ -132,6 +132,21 @@ import { ZoneLivraison } from '../data-access/catalogue.api';
             <input class="wl-saisie" name="telephone" type="tel" autocomplete="tel" inputmode="tel" required placeholder="6XX XX XX XX" />
             <span class="wl-aide">La confirmation de la commande y sera envoyée par SMS.</span>
           </label>
+          <label class="option">
+            <input type="checkbox" name="pourUnProche" [checked]="pourUnProche()" (change)="pourUnProche.set($any($event.target).checked)" />
+            <span>C'est pour un proche : une autre personne reçoit la commande</span>
+          </label>
+          @if (pourUnProche()) {
+            <label class="wl-champ">
+              <span class="wl-label">Nom de la personne qui reçoit</span>
+              <input class="wl-saisie" name="nomDestinataire" autocomplete="off" required minlength="2" maxlength="80" />
+            </label>
+            <label class="wl-champ">
+              <span class="wl-label">Son téléphone</span>
+              <input class="wl-saisie" name="telephoneDestinataire" type="tel" inputmode="tel" autocomplete="off" required placeholder="6XX XX XX XX" />
+              <span class="wl-aide">Elle sera prévenue par SMS une fois la commande payée.</span>
+            </label>
+          }
           @if (panier.erreur(); as e) {
             <p class="wl-erreur" role="alert">{{ e }}</p>
           }
@@ -163,6 +178,8 @@ export class PanierPublic {
   protected readonly mode = computed<ModeCommande>(() => (this.livraison() ? this.choix() : 'retrait'));
   protected readonly zone = signal('');
   protected readonly adresse = signal('');
+  /** 28.20 : commande pour un proche. */
+  protected readonly pourUnProche = signal(false);
   protected readonly zoneChoisie = computed(() =>
     this.mode() === 'livraison' ? (this.livraison()?.zones.find((z) => z.nom === this.zone()) ?? null) : null,
   );
@@ -199,6 +216,9 @@ export class PanierPublic {
       String(champs.get('nom') ?? ''),
       String(champs.get('telephone') ?? ''),
       this.mode() === 'livraison' ? { mode: 'livraison', zone: this.zone(), adresse: this.adresse(), fraisAttendus: this.frais() } : { mode: 'retrait' },
+      this.pourUnProche()
+        ? { nom: String(champs.get('nomDestinataire') ?? ''), telephone: String(champs.get('telephoneDestinataire') ?? '') }
+        : null,
     );
     if (id) await this.router.navigate(['/commande', id], { queryParams: { c: this.merchantId() } });
   }

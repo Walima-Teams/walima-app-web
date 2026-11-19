@@ -45,6 +45,9 @@ export interface DemandePanier {
   nom: string;
   telephone: string;
   adresse?: string;
+  /** 28.20 : un seul destinataire pour tout le panier. */
+  nomDestinataire?: string;
+  telephoneDestinataire?: string;
   parts: PartDemande[];
   cleIdempotence: string;
 }

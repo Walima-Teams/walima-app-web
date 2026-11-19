@@ -134,7 +134,11 @@ const SUIVIS: Record<SuiviLivraison, { texte: string; severite: Severite }> = {
                   @for (c of p.commandes; track c.id) {
                     <tr>
                       <td data-etiquette="Payée le"><div>{{ c.payeeLe | date: 'dd/MM/yyyy HH:mm' }}</div></td>
-                      <td data-etiquette="Client"><div>{{ c.nomClient }}<br /><a [href]="'tel:' + c.telephoneClient">{{ c.telephoneClient }}</a></div></td>
+                      <td data-etiquette="Client"><div>{{ c.nomClient }}<br /><a [href]="'tel:' + c.telephoneClient">{{ c.telephoneClient }}</a>
+                        @if (c.nomDestinataire) {
+                          <br /><strong>Pour {{ c.nomDestinataire }}</strong><br /><a [href]="'tel:' + c.telephoneDestinataire">{{ c.telephoneDestinataire }}</a>
+                        }
+                      </div></td>
                       <td data-etiquette="Produits">
                         <ul class="cmd-produits">
                           @for (l of c.lignes; track l.produitId) { <li>{{ l.quantite }} × {{ l.nom }}</li> }

@@ -73,6 +73,23 @@ describe('CommandeStore', () => {
     expect(http.expectOne(URL).request.body.cleIdempotence).not.toBe(r2.request.body.cleIdempotence);
   });
 
+  it('28.20 : proche envoyé nettoyé, absent sinon ; autre proche après un envoi perdu = nouvelle clé', async () => {
+    const { store, http } = monter();
+    const p1 = store.commander('Awa', '622000000', { mode: 'retrait' }, { nom: ' Mariama ', telephone: ' 628000001 ' });
+    const r1 = http.expectOne(URL);
+    expect(r1.request.body).toMatchObject({ nomDestinataire: 'Mariama', telephoneDestinataire: '628000001' });
+    const cle = r1.request.body.cleIdempotence;
+    r1.error(new ProgressEvent('error'), { status: 0 });
+    await p1;
+    void store.commander('Awa', '622000000', { mode: 'retrait' }, { nom: 'Mariama', telephone: '628000002' });
+    const r2 = http.expectOne(URL);
+    expect(r2.request.body.cleIdempotence).not.toBe(cle);
+    r2.error(new ProgressEvent('error'), { status: 0 });
+    await new Promise((r) => setTimeout(r));
+    void store.commander('Awa', '622000000');
+    expect(http.expectOne(URL).request.body).not.toHaveProperty('nomDestinataire');
+  });
+
   it('livraison : zone et adresse envoyées sans prix ; autre zone après un envoi perdu = nouvelle clé', async () => {
     const { store, http } = monter();
     const p1 = store.commander('Awa', '622000000', { mode: 'livraison', zone: 'Kaloum', adresse: '  Boulbinet, près de la mosquée ' });

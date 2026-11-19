@@ -41,7 +41,20 @@ export interface ChoixLivraison {
   fraisAttendus?: number;
 }
 
+/** 28.20 : la personne qui reçoit la commande, si ce n'est pas le client. */
+export interface Destinataire {
+  nom: string;
+  telephone: string;
+}
+
+/** Les champs envoyés au serveur : rien si la commande n'est pas pour un proche. */
+export function champsDestinataire(d: Destinataire | null): { nomDestinataire?: string; telephoneDestinataire?: string } {
+  return d ? { nomDestinataire: d.nom.trim(), telephoneDestinataire: d.telephone.trim() } : {};
+}
+
 export interface DemandeCommande extends ChoixLivraison {
+  nomDestinataire?: string;
+  telephoneDestinataire?: string;
   nom: string;
   telephone: string;
   lignes: { produitId: string; quantite: number }[];

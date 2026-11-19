@@ -17,6 +17,9 @@ export interface CommandeMarchand {
   reference: string;
   nomClient: string;
   telephoneClient: string;
+  /** 28.20 : la commande est pour un proche ; null si le client reçoit lui-même. */
+  nomDestinataire: string | null;
+  telephoneDestinataire: string | null;
   lignes: LigneCommande[];
   /** Produits + frais de livraison. */
   montant: number;

@@ -3,7 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { messageDErreur } from '../../../shared/message-erreur';
 import { QUANTITE_MAX } from '../../commande-publique/application/commande.store';
-import { ModeCommande } from '../../commande-publique/data-access/commande.api';
+import { Destinataire, ModeCommande, champsDestinataire } from '../../commande-publique/data-access/commande.api';
 import { CommerceMarche, MarcheApi, PanierPaye, PartDemande, ProduitTrouve } from '../data-access/marche.api';
 
 /** Le serveur refuse au-delà (`MAX_COMMERCES_PANIER`). */
@@ -202,7 +202,7 @@ export class MarcheStore {
   }
 
   /** Rend l'id du panier créé, ou null (message dans `erreur`). */
-  async commander(nom: string, telephone: string): Promise<string | null> {
+  async commander(nom: string, telephone: string, destinataire: Destinataire | null = null): Promise<string | null> {
     const parts = this._parts();
     if (!parts.length || this._occupe()) return null;
     const sansZone = parts.find((p) => choixDe(p, this._choix()).mode === 'livraison' && !choixDe(p, this._choix()).zone);
@@ -214,6 +214,7 @@ export class MarcheStore {
     const demande = {
       nom: nom.trim(),
       telephone: telephone.trim(),
+      ...champsDestinataire(destinataire),
       ...(livraison ? { adresse: this.adresse().trim() } : {}),
       parts: partsDemande(parts, this._choix()),
     };

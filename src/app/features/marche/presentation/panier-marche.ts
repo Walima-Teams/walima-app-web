@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, ElementRef, inject, viewChild } from '@angular/core';
+import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { montantEnLettres } from '../../../shared/montant-en-lettres';
 import { QUANTITE_MAX } from '../../commande-publique/application/commande.store';
@@ -147,6 +147,21 @@ import { MarcheStore, PartPanier, choixDe, fraisDe, sousTotal } from '../applica
             <input class="wl-saisie" name="telephone" type="tel" autocomplete="tel" inputmode="tel" required placeholder="6XX XX XX XX" />
             <span class="wl-aide">La confirmation y sera envoyée par SMS.</span>
           </label>
+          <label class="option">
+            <input type="checkbox" name="pourUnProche" [checked]="pourUnProche()" (change)="pourUnProche.set($any($event.target).checked)" />
+            <span>C'est pour un proche : une autre personne reçoit la commande</span>
+          </label>
+          @if (pourUnProche()) {
+            <label class="wl-champ">
+              <span class="wl-label">Nom de la personne qui reçoit</span>
+              <input class="wl-saisie" name="nomDestinataire" autocomplete="off" required minlength="2" maxlength="80" />
+            </label>
+            <label class="wl-champ">
+              <span class="wl-label">Son téléphone</span>
+              <input class="wl-saisie" name="telephoneDestinataire" type="tel" inputmode="tel" autocomplete="off" required placeholder="6XX XX XX XX" />
+              <span class="wl-aide">Elle sera prévenue par SMS une fois le panier payé.</span>
+            </label>
+          }
           @if (store.erreur(); as e) {
             <p class="wl-erreur" role="alert">{{ e }}</p>
           }
@@ -172,6 +187,8 @@ export class PanierMarche {
   protected readonly store = inject(MarcheStore);
   protected readonly max = QUANTITE_MAX;
   protected readonly sousTotal = sousTotal;
+  /** 28.20 : commande pour un proche. */
+  protected readonly pourUnProche = signal(false);
   private readonly router = inject(Router);
   private readonly tiroir = viewChild.required<ElementRef<HTMLDialogElement>>('tiroir');
 
@@ -209,7 +226,13 @@ export class PanierMarche {
   protected async commander(e: Event): Promise<void> {
     e.preventDefault();
     const champs = new FormData(e.target as HTMLFormElement);
-    const id = await this.store.commander(String(champs.get('nom') ?? ''), String(champs.get('telephone') ?? ''));
+    const id = await this.store.commander(
+      String(champs.get('nom') ?? ''),
+      String(champs.get('telephone') ?? ''),
+      this.pourUnProche()
+        ? { nom: String(champs.get('nomDestinataire') ?? ''), telephone: String(champs.get('telephoneDestinataire') ?? '') }
+        : null,
+    );
     if (id) {
       this.tiroir().nativeElement.close();
       await this.router.navigate(['/marche/panier', id]);
