@@ -21,6 +21,10 @@ import { Component, input } from '@angular/core';
         @case ('cloche') { <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2z" /><path d="M10 20a2 2 0 0 0 4 0" /> }
         @case ('sortie') { <path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" /> }
         @case ('menu') { <path d="M4 7h16M4 12h16M4 17h16" /> }
+        @case ('fermer') { <path d="M6 6l12 12M18 6 6 18" /> }
+        @case ('recherche') { <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /> }
+        @case ('retour') { <path d="M19 12H5M11 6l-6 6 6 6" /> }
+        @case ('chevron') { <path d="m9 6 6 6-6 6" /> }
         @case ('site') { <circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" /> }
       }
     </svg>
