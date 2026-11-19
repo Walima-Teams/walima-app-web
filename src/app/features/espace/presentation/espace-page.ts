@@ -89,7 +89,7 @@ import { toasterRetours } from '../../../shared/retours';
             <ng-template #body let-m>
               <tr>
                 <td>{{ m.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
-                <td>{{ m.description ?? m.type }}@if (m.counterpart) { <span class="wl-doux"> ({{ m.counterpart }})</span> }</td>
+                <td>{{ m.description ?? m.type }}@if (m.counterpart) { <span class="wl-doux"> ({{ m.counterpart.name }})</span> }</td>
                 <td style="text-align: right"><strong>{{ m.amount | number: '1.0-0' }} GNF</strong></td>
               </tr>
             </ng-template>

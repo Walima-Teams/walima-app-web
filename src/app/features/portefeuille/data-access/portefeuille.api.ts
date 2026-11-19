@@ -18,7 +18,8 @@ export interface Mouvement {
   amount: number;
   status: string;
   description: string | null;
-  counterpart: string | null;
+  /** Qui est en face (personne, marchand, groupe, opérateur, plan d'épargne). */
+  counterpart: { kind: string; name: string; phone: string | null; code: string | null } | null;
   createdAt: string;
 }
 
