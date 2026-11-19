@@ -12,18 +12,34 @@ export interface LigneCommande {
   quantite: number;
 }
 
-/** Ce que le serveur rend au client : jamais son nom ni son téléphone. */
+export type ModeCommande = 'retrait' | 'livraison';
+/** 28.24 : avancé par le marchand seulement, jamais en arrière. */
+export type SuiviLivraison = 'a_livrer' | 'en_livraison' | 'livree';
+
+/** Ce que le serveur rend au client : jamais son nom, son téléphone ni son adresse. */
 export interface Commande {
   id: string;
   reference: string;
   statut: StatutCommande;
+  /** Produits + frais de livraison : la somme débitée. */
   montant: number;
   lignes: LigneCommande[];
   paymentUrl: string | null;
   message: string | null;
+  mode: ModeCommande;
+  zoneLivraison: string | null;
+  fraisLivraison: number;
+  suivi: SuiviLivraison | null;
 }
 
-export interface DemandeCommande {
+/** Le choix du client ; le prix de la zone est relu par le serveur. */
+export interface ChoixLivraison {
+  mode: ModeCommande;
+  zone?: string;
+  adresse?: string;
+}
+
+export interface DemandeCommande extends ChoixLivraison {
   nom: string;
   telephone: string;
   lignes: { produitId: string; quantite: number }[];

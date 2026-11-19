@@ -72,6 +72,13 @@ export interface CommercePublic {
   avis: number;
   /** Adresse de lecture de la couverture, nulle sans couverture. */
   couverture: string | null;
+  /** 28.24 : null = retrait seulement ; prix 0 = livraison offerte. */
+  livraison: { zones: ZoneLivraison[] } | null;
+}
+
+export interface ZoneLivraison {
+  nom: string;
+  prix: number;
 }
 
 export interface CataloguePublic {

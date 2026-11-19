@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { messageDErreur } from '../../../shared/message-erreur';
-import { Commande, CommandeApi, LigneCommande } from '../data-access/commande.api';
+import { ChoixLivraison, Commande, CommandeApi, LigneCommande } from '../data-access/commande.api';
 
 /** Le serveur refuse au-delà de 99 par produit (`LigneCommandeDto`). */
 export const QUANTITE_MAX = 99;
@@ -24,6 +24,7 @@ export class CommandeStore {
   private readonly _occupe = signal(false);
   private merchantId: string | null = null;
   private cle: string | null = null;
+  private empreinte: string | null = null;
 
   readonly lignes = this._lignes.asReadonly();
   readonly commande = this._commande.asReadonly();
@@ -64,20 +65,24 @@ export class CommandeStore {
   }
 
   /** Rend l'id de la commande créée, ou null (message dans `erreur`). */
-  async commander(nom: string, telephone: string): Promise<string | null> {
+  async commander(nom: string, telephone: string, choix: ChoixLivraison = { mode: 'retrait' }): Promise<string | null> {
     if (!this.merchantId || !this._lignes().length || this._occupe()) return null;
+    const demande = {
+      nom: nom.trim(),
+      telephone: telephone.trim(),
+      lignes: this._lignes().map((l) => ({ produitId: l.produitId, quantite: l.quantite })),
+      ...(choix.mode === 'livraison' ? { mode: choix.mode, zone: choix.zone, adresse: choix.adresse?.trim() } : { mode: choix.mode }),
+    };
+    // Une autre demande (zone, adresse, numéro…) = une autre clé : sinon le
+    // serveur rendrait l'ancienne commande, avec l'ancienne zone et ses frais.
+    const empreinte = JSON.stringify(demande);
+    if (empreinte !== this.empreinte) this.cle = null;
+    this.empreinte = empreinte;
     this.cle ??= crypto.randomUUID();
     this._occupe.set(true);
     this._erreur.set(null);
     try {
-      const c = await firstValueFrom(
-        this.api.commander(this.merchantId, {
-          nom: nom.trim(),
-          telephone: telephone.trim(),
-          lignes: this._lignes().map((l) => ({ produitId: l.produitId, quantite: l.quantite })),
-          cleIdempotence: this.cle,
-        }),
-      );
+      const c = await firstValueFrom(this.api.commander(this.merchantId, { ...demande, cleIdempotence: this.cle }));
       this._commande.set(c);
       this.changerPanier([]);
       return c.id;

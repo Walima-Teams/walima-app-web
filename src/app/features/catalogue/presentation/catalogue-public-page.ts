@@ -186,7 +186,7 @@ import { PanierPublic } from './panier-public';
             }
           </div>
 
-          <app-panier-public [merchantId]="c.commerce.id" />
+          <app-panier-public [merchantId]="c.commerce.id" [livraison]="c.commerce.livraison" />
         </div>
         @if (panier.nombre()) {
           <a class="wl-btn aller-panier" href="#panier" (click)="allerAuPanier($event)">Panier ({{ panier.nombre() }}) · {{ panier.total() | number: '1.0-0' }} GNF</a>

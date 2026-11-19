@@ -72,6 +72,35 @@ describe('CommandeStore', () => {
     expect(http.expectOne(URL).request.body.cleIdempotence).not.toBe(r2.request.body.cleIdempotence);
   });
 
+  it('livraison : zone et adresse envoyées sans prix ; autre zone après un envoi perdu = nouvelle clé', async () => {
+    const { store, http } = monter();
+    const p1 = store.commander('Awa', '622000000', { mode: 'livraison', zone: 'Kaloum', adresse: '  Boulbinet, près de la mosquée ' });
+    const r1 = http.expectOne(URL);
+    expect(r1.request.body).toMatchObject({ mode: 'livraison', zone: 'Kaloum', adresse: 'Boulbinet, près de la mosquée' });
+    expect(r1.request.body.frais).toBeUndefined();
+    const cle = r1.request.body.cleIdempotence;
+    r1.error(new ProgressEvent('error'), { status: 0 });
+    await p1;
+    // Même demande : même clé (un seul débit).
+    void store.commander('Awa', '622000000', { mode: 'livraison', zone: 'Kaloum', adresse: 'Boulbinet, près de la mosquée' });
+    const r2 = http.expectOne(URL);
+    expect(r2.request.body.cleIdempotence).toBe(cle);
+    r2.error(new ProgressEvent('error'), { status: 0 });
+    await new Promise((r) => setTimeout(r));
+    // Autre zone : sinon le serveur rendrait l'ancienne commande et ses frais.
+    void store.commander('Awa', '622000000', { mode: 'livraison', zone: 'Matam', adresse: 'Boulbinet, près de la mosquée' });
+    expect(http.expectOne(URL).request.body.cleIdempotence).not.toBe(cle);
+  });
+
+  it('retrait : ni zone ni adresse envoyées', () => {
+    const { store, http } = monter();
+    void store.commander('Awa', '622000000');
+    const body = http.expectOne(URL).request.body;
+    expect(body.mode).toBe('retrait');
+    expect(body).not.toHaveProperty('zone');
+    expect(body).not.toHaveProperty('adresse');
+  });
+
   it('produit plus disponible : retiré du panier, message du serveur', async () => {
     const { store, http } = monter();
     const p = store.commander('Awa', '622000000');

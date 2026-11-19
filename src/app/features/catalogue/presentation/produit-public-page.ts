@@ -186,7 +186,7 @@ import { PanierPublic } from './panier-public';
               </section>
             }
 
-            <app-panier-public [merchantId]="c.commerce.id" />
+            <app-panier-public [merchantId]="c.commerce.id" [livraison]="c.commerce.livraison" />
           </div>
         } @else {
           <div class="absent wl-carte">
