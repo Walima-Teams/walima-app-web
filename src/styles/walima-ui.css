@@ -110,11 +110,14 @@
 .wl-page-titre { margin: 0; font-size: clamp(1.5rem, 3vw, 1.9rem); font-weight: 700; color: var(--wl-texte); }
 .wl-page-sous { margin: .3rem 0 0; font-size: .9rem; color: var(--wl-texte-doux); }
 /* En-tête de page en héros : style du bandeau final de la vitrine (« Lancez-vous »), aligné à gauche */
-.wl-page > header:first-child { padding: 2rem 2.25rem; color: #fff; background: radial-gradient(50% 120% at 90% 0, rgb(27 68 188 / .7), transparent 70%), var(--wl-nuit); border-radius: 1.5rem; box-shadow: var(--wl-ombre-carte); }
+.wl-page > header:first-child { position: relative; overflow: hidden; padding: 2rem calc(42% + 1rem) 2rem 2.25rem; color: #fff; background: radial-gradient(60% 90% at 0 100%, rgb(27 68 188 / .6), transparent 70%), var(--wl-nuit); border-radius: 1.5rem; box-shadow: var(--wl-ombre-carte); }
+/* Photo de l'accueil à droite, fondue depuis le bleu nuit, logo blanc posé dessus (modèle : vitrine-appel.ts). */
+.wl-page > header:first-child::after { content: ''; position: absolute; inset: 0 0 0 auto; width: 42%; background: url('/walima_logo_horizontal_sombre.svg') left 7% top 1.25rem / auto 1.75rem no-repeat, linear-gradient(90deg, var(--wl-nuit) 0%, rgb(22 48 107 / .7) 30%, rgb(22 48 107 / .08) 75%), url('/photos/accueil-hero.jpg') 72% 22% / cover no-repeat; }
+.wl-page > header:first-child > * { position: relative; z-index: 1; }
 .wl-page > header:first-child .wl-page-titre { color: #fff; }
 .wl-page > header:first-child .wl-page-sous { color: rgb(255 255 255 / .75); }
 .wl-page > header:first-child .p-button-outlined { color: #fff; background: transparent; border: 2px solid rgb(255 255 255 / .5); }
-@media (max-width: 40rem) { .wl-page > header:first-child { padding: 1.4rem 1.25rem; border-radius: 1.25rem; } }
+@media (max-width: 40rem) { .wl-page > header:first-child { padding: 1.4rem 1.25rem; border-radius: 1.25rem; } .wl-page > header:first-child::after { display: none; } }
 .wl-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.25rem; }
 .wl-carte-titre { margin: 0 0 .75rem; font-size: 1.0625rem; font-weight: 700; color: var(--wl-texte); }
 .wl-etiquette { margin: 0; font-size: .75rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--wl-discret); }
