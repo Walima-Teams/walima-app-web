@@ -4,22 +4,21 @@ import { Router, RouterLink } from '@angular/router';
 import { messageDErreur } from '../../shared/message-erreur';
 import { AuthCadre } from './auth-cadre';
 import { AuthChampPin } from './auth-champ-pin';
+import { AuthChampTelephone } from './auth-champ-telephone';
 import { AuthService } from './auth.service';
+import { ERREUR_TELEPHONE, identifiantNormalise } from './telephone';
 
 // Code secret oublié : on demande un code (SMS ou e-mail), puis on en choisit un nouveau.
 @Component({
   selector: 'app-mot-de-passe-oublie',
-  imports: [FormsModule, RouterLink, AuthCadre, AuthChampPin],
+  imports: [FormsModule, RouterLink, AuthCadre, AuthChampPin, AuthChampTelephone],
   template: `
     <app-auth-cadre>
       @if (etape() === 'demande') {
         <h1 class="auth-titre">Code secret oublié</h1>
         <p class="auth-sous">Indiquez votre e-mail ou votre téléphone : nous vous envoyons un code pour en choisir un nouveau.</p>
         <form class="auth-form" (ngSubmit)="demander()">
-          <label class="auth-champ">
-            <span class="auth-label">E-mail ou téléphone</span>
-            <span class="auth-saisie"><input name="id" [(ngModel)]="identifiant" autocomplete="username" placeholder="Votre e-mail ou votre numéro" required /></span>
-          </label>
+          <app-auth-champ-telephone libelle="E-mail ou téléphone" nom="id" [emailAccepte]="true" [(valeur)]="identifiant" />
           <button class="auth-bouton" [disabled]="occupe()">Recevoir un code</button>
         </form>
       } @else if (etape() === 'reinitialisation') {
@@ -63,8 +62,13 @@ export class MotDePasseOublie {
   readonly occupe = signal(false);
 
   async demander(): Promise<void> {
+    const id = identifiantNormalise(this.identifiant);
+    if (!id) {
+      this.erreur.set(ERREUR_TELEPHONE);
+      return;
+    }
     await this.executer(async () => {
-      const r = await this.auth.demanderReinitialisation(this.identifiant.trim());
+      const r = await this.auth.demanderReinitialisation(id);
       this.jeton = r.resetToken;
       this.moyen.set(r.deliveryMethod);
       this.etape.set('reinitialisation');

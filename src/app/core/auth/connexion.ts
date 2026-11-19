@@ -4,23 +4,20 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthCadre } from './auth-cadre';
 import { AuthChampPin } from './auth-champ-pin';
+import { AuthChampTelephone } from './auth-champ-telephone';
 import { AuthService } from './auth.service';
+import { ERREUR_TELEPHONE, identifiantNormalise } from './telephone';
 
 @Component({
   selector: 'app-connexion',
-  imports: [FormsModule, RouterLink, AuthCadre, AuthChampPin],
+  imports: [FormsModule, RouterLink, AuthCadre, AuthChampPin, AuthChampTelephone],
   template: `
     <app-auth-cadre>
       @if (etape() === 'identifiants') {
         <h1 class="auth-titre">Bon retour</h1>
         <p class="auth-sous">Connectez-vous pour gérer l'argent de votre communauté.</p>
         <form class="auth-form" (ngSubmit)="valider()">
-          <label class="auth-champ">
-            <span class="auth-label">E-mail ou téléphone</span>
-            <span class="auth-saisie">
-              <input name="id" [(ngModel)]="identifiant" autocomplete="username" placeholder="Votre e-mail ou votre numéro" required />
-            </span>
-          </label>
+          <app-auth-champ-telephone libelle="E-mail ou téléphone" nom="id" [emailAccepte]="true" [(valeur)]="identifiant" />
           <app-auth-champ-pin libelle="Code secret (4 chiffres)" nom="pin" autocompletion="current-password" [(valeur)]="pin" />
           <div class="auth-ligne"><a class="auth-lien" routerLink="/mot-de-passe-oublie">Code secret oublié ?</a></div>
           <button class="auth-bouton" [disabled]="occupe()">Se connecter</button>
@@ -55,8 +52,13 @@ export class Connexion {
   readonly occupe = signal(false);
 
   async valider(): Promise<void> {
+    const id = identifiantNormalise(this.identifiant);
+    if (!id) {
+      this.erreur.set(ERREUR_TELEPHONE);
+      return;
+    }
     await this.executer(async () => {
-      if ((await this.auth.connecter(this.identifiant.trim(), this.pin)) === 'code') {
+      if ((await this.auth.connecter(id, this.pin)) === 'code') {
         this.etape.set('code');
       } else {
         await this.arriver();

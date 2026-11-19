@@ -4,12 +4,14 @@ import { Router, RouterLink } from '@angular/router';
 import { messageDErreur } from '../../shared/message-erreur';
 import { AuthCadre } from './auth-cadre';
 import { AuthChampPin } from './auth-champ-pin';
+import { AuthChampTelephone } from './auth-champ-telephone';
 import { AuthService } from './auth.service';
+import { ERREUR_TELEPHONE, normaliserTelephone } from './telephone';
 
 // Inscription en deux temps : les informations, puis le code reçu par SMS quand le serveur l'exige.
 @Component({
   selector: 'app-inscription',
-  imports: [FormsModule, RouterLink, AuthCadre, AuthChampPin],
+  imports: [FormsModule, RouterLink, AuthCadre, AuthChampPin, AuthChampTelephone],
   template: `
     <app-auth-cadre>
       @if (etape() === 'formulaire') {
@@ -26,10 +28,7 @@ import { AuthService } from './auth.service';
               <span class="auth-saisie"><input name="nom" [(ngModel)]="nom" autocomplete="family-name" minlength="2" maxlength="50" required /></span>
             </label>
           </div>
-          <label class="auth-champ">
-            <span class="auth-label">Téléphone</span>
-            <span class="auth-saisie"><input name="tel" type="tel" [(ngModel)]="telephone" autocomplete="tel" placeholder="+224 6XX XX XX XX" required /></span>
-          </label>
+          <app-auth-champ-telephone [(valeur)]="telephone" />
           <label class="auth-champ">
             <span class="auth-label">E-mail (facultatif)</span>
             <span class="auth-saisie"><input name="email" type="email" [(ngModel)]="email" autocomplete="email" placeholder="vous@exemple.com" /></span>
@@ -73,10 +72,14 @@ export class Inscription {
   readonly occupe = signal(false);
 
   telephoneNormalise(): string {
-    return this.telephone.replace(/[\s.-]/g, '');
+    return normaliserTelephone(this.telephone) ?? '';
   }
 
   async valider(): Promise<void> {
+    if (!normaliserTelephone(this.telephone)) {
+      this.erreur.set(ERREUR_TELEPHONE);
+      return;
+    }
     if (this.pin !== this.confirmation) {
       this.erreur.set('Les deux codes secrets ne sont pas identiques.');
       return;
