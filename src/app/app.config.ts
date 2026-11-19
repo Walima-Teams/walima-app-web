@@ -6,6 +6,7 @@ import { provideRouter, withInMemoryScrolling } from '@angular/router';
 
 import { routes } from './app.routes';
 import { providePrimeNG } from 'primeng/config';
+import { MessageService } from 'primeng/api';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { WalimaPreset } from './core/theme/walima-theme';
 
@@ -19,5 +20,7 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withInterceptors([authInterceptor])),
     // Thème PrimeNG aux couleurs de la charte ; le mode sombre suit data-theme='sombre'.
     providePrimeNG({ theme: { preset: WalimaPreset, options: { darkModeSelector: "[data-theme='sombre']" } } }),
+    // Retours (erreurs, réussites) en toasts : un seul <p-toast> dans app.html.
+    MessageService,
   ],
 };

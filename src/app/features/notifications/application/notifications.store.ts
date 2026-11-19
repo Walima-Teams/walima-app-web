@@ -17,6 +17,7 @@ export class NotificationsStore {
   private readonly _occupe = signal(false);
   private readonly _charge = signal(false);
 
+  /** Motif du dernier échec (la page l'affiche en toast). */
   readonly erreur = this._erreur.asReadonly();
   readonly occupe = this._occupe.asReadonly();
   readonly charge = this._charge.asReadonly();
@@ -26,13 +27,16 @@ export class NotificationsStore {
     return CANAUX.map((canal) => ({ canal, regle: lignes.find((c) => c.canal === canal) ?? null }));
   });
 
-  async charger(): Promise<void> {
+  /** Rend `false` en cas d'échec ; le motif est dans `erreur`. */
+  async charger(): Promise<boolean> {
     this._erreur.set(null);
     try {
       this._canaux.set(await firstValueFrom(this.api.lister()));
       this._charge.set(true);
+      return true;
     } catch (e) {
       this._erreur.set(messageDErreur(e));
+      return false;
     }
   }
 
@@ -51,7 +55,10 @@ export class NotificationsStore {
   /** Coche ou décoche une case de la grille ; envoie la liste complète du canal. */
   basculer(canal: Canal, type: TypeAlerte): Promise<boolean> {
     const regle = this._canaux().find((c) => c.canal === canal);
-    if (!regle?.verifiee) return this.refuser("Confirmez d'abord la coordonnée de ce canal.");
+    if (!regle?.verifiee) {
+      const nom = canal === 'email' ? "l'e-mail" : 'le SMS';
+      return this.refuser(`Pour cocher cette case, confirmez d'abord ${nom} dans « Canaux » (coordonnée puis code reçu).`);
+    }
     const suite = regle.alertes.includes(type) ? regle.alertes.filter((t) => t !== type) : [...regle.alertes, type];
     return this.agir(() => this.api.regler(canal, TYPES.filter((t) => suite.includes(t))));
   }
@@ -71,8 +78,7 @@ export class NotificationsStore {
     this._erreur.set(null);
     try {
       await firstValueFrom(appel());
-      await this.charger();
-      return this._erreur() === null;
+      return await this.charger();
     } catch (e) {
       this._erreur.set(messageDErreur(e));
       return false;

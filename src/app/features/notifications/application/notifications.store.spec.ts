@@ -76,6 +76,7 @@ describe('NotificationsStore', () => {
     const { store, http } = await charge();
     expect(await store.basculer('sms', 'pro')).toBe(false);
     http.expectNone(`${URL}/sms/alertes`);
+    expect(store.erreur()).toContain('confirmez');
   });
 
   it('montre le motif du serveur (code incorrect)', async () => {

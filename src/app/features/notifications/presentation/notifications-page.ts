@@ -1,10 +1,10 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { MessageModule } from 'primeng/message';
+import { MessageService } from 'primeng/api';
 import { TagModule } from 'primeng/tag';
 import { TypeAlerte } from '../../alertes/data-access/alertes.api';
-import { CANAUX, NotificationsStore, TYPES } from '../application/notifications.store';
+import { NotificationsStore, TYPES } from '../application/notifications.store';
 import { Canal } from '../data-access/notifications.api';
 
 const NOMS: Record<Canal, string> = { email: 'E-mail', sms: 'SMS' };
@@ -18,19 +18,15 @@ const ALERTES: Record<TypeAlerte, string> = {
 /** Canaux d'alerte : coordonnée confirmée par code, puis grille alerte × canal (US-31 à US-36). */
 @Component({
   selector: 'app-notifications-page',
-  imports: [ButtonModule, InputTextModule, MessageModule, TagModule],
+  imports: [ButtonModule, InputTextModule, TagModule],
   template: `
     <div class="wl-page">
       <header>
         <h1 class="wl-page-titre">Notifications</h1>
         <p class="wl-page-sous">Recevez vos alertes par e-mail ou par SMS, en plus de l'application.</p>
       </header>
-      @if (store.erreur(); as e) {
-        <p-message severity="error" [text]="e" role="alert" />
-      }
-
       @if (!store.charge()) {
-        @if (!store.erreur()) { <p class="wl-doux">Chargement…</p> }
+        <p class="wl-doux">{{ store.erreur() ? 'Les canaux n’ont pas pu être chargés.' : 'Chargement…' }}</p>
       } @else {
         <section class="wl-carte">
           <h2 class="wl-carte-titre">Canaux</h2>
@@ -95,7 +91,12 @@ const ALERTES: Record<TypeAlerte, string> = {
             <thead>
               <tr>
                 <th scope="col">Alerte</th>
-                @for (c of canaux; track c) { <th scope="col">{{ nom(c) }}</th> }
+                @for (c of store.parCanal(); track c.canal) {
+                  <th scope="col">
+                    {{ nom(c.canal) }}
+                    @if (!c.regle?.verifiee) { <br /><span class="wl-doux">(à confirmer)</span> }
+                  </th>
+                }
               </tr>
             </thead>
             <tbody>
@@ -108,7 +109,7 @@ const ALERTES: Record<TypeAlerte, string> = {
                         type="checkbox"
                         [attr.aria-label]="alerte(t) + ' par ' + nom(c.canal)"
                         [checked]="!!c.regle?.verifiee && c.regle!.alertes.includes(t)"
-                        [disabled]="!c.regle?.verifiee || store.occupe()"
+                        [disabled]="store.occupe()"
                         (change)="basculer(c.canal, t, $any($event.target))"
                       />
                     </td>
@@ -124,11 +125,27 @@ const ALERTES: Record<TypeAlerte, string> = {
 })
 export class NotificationsPage implements OnInit {
   protected readonly store = inject(NotificationsStore);
-  protected readonly canaux = CANAUX;
   protected readonly types = TYPES;
+  private readonly toast = inject(MessageService);
 
-  ngOnInit(): void {
-    void this.store.charger();
+  async ngOnInit(): Promise<void> {
+    if (!(await this.store.charger())) this.echec();
+  }
+
+  /** Toast rouge avec le motif de l'échec (visible où que l'on soit dans la page). */
+  private echec(): void {
+    this.toast.add({ severity: 'error', summary: 'Erreur', detail: this.store.erreur() ?? 'Action impossible.', life: 6000 });
+  }
+
+  private reussite(detail: string): void {
+    this.toast.add({ severity: 'success', summary: 'C’est fait', detail, life: 4000 });
+  }
+
+  /** Après une saisie : code envoyé, ou rien à faire si la coordonnée était déjà confirmée. */
+  private codeDemande(canal: Canal): void {
+    const regle = this.store.parCanal().find((c) => c.canal === canal)?.regle;
+    if (regle?.verifiee) this.reussite(`${NOMS[canal]} déjà confirmé : ${regle.coordonnee}.`);
+    else this.toast.add({ severity: 'info', summary: 'Code envoyé', detail: `Saisissez le code reçu sur ${regle?.coordonnee ?? NOMS[canal]}.`, life: 6000 });
   }
 
   protected nom(c: Canal): string {
@@ -141,26 +158,36 @@ export class NotificationsPage implements OnInit {
 
   protected async definir(e: Event, canal: Canal, champ: HTMLInputElement): Promise<void> {
     e.preventDefault();
-    if (await this.store.definir(canal, champ.value)) champ.value = '';
+    if (!(await this.store.definir(canal, champ.value))) return this.echec();
+    champ.value = '';
+    this.codeDemande(canal);
   }
 
-  protected renvoyer(canal: Canal, coordonnee: string): void {
-    void this.store.definir(canal, coordonnee);
+  protected async renvoyer(canal: Canal, coordonnee: string): Promise<void> {
+    if (await this.store.definir(canal, coordonnee)) this.codeDemande(canal);
+    else this.echec();
   }
 
   protected async verifier(e: Event, canal: Canal, champ: HTMLInputElement): Promise<void> {
     e.preventDefault();
-    if (await this.store.verifier(canal, champ.value)) champ.value = '';
+    if (!(await this.store.verifier(canal, champ.value))) return this.echec();
+    champ.value = '';
+    this.reussite(`${NOMS[canal]} confirmé : vous pouvez choisir ses alertes dans la grille.`);
   }
 
   /** Refus : la case reprend son état (le signal n'a pas changé, Angular ne la redessinerait pas). */
   protected async basculer(canal: Canal, type: TypeAlerte, caseACocher: HTMLInputElement): Promise<void> {
-    if (!(await this.store.basculer(canal, type))) caseACocher.checked = !caseACocher.checked;
+    if (await this.store.basculer(canal, type)) {
+      this.reussite(`${ALERTES[type]} ${caseACocher.checked ? 'sera envoyée' : 'ne sera plus envoyée'} par ${NOMS[canal]}.`);
+    } else {
+      caseACocher.checked = !caseACocher.checked;
+      this.echec();
+    }
   }
 
-  protected couper(canal: Canal): void {
-    if (confirm(`Couper le canal ${NOMS[canal]} ? La coordonnée est oubliée et plus aucune alerte n'y sera envoyée.`)) {
-      void this.store.couper(canal);
-    }
+  protected async couper(canal: Canal): Promise<void> {
+    if (!confirm(`Couper le canal ${NOMS[canal]} ? La coordonnée est oubliée et plus aucune alerte n'y sera envoyée.`)) return;
+    if (await this.store.couper(canal)) this.reussite(`Canal ${NOMS[canal]} coupé.`);
+    else this.echec();
   }
 }
