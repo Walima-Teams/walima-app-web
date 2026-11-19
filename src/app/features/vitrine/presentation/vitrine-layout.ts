@@ -242,6 +242,7 @@ import { CONTACT, LIEN_TELECHARGEMENT } from './vitrine-contact';
               <a routerLink="/">Accueil</a>
               <a routerLink="/a-propos">À propos</a>
               <a routerLink="/services">Services</a>
+              <a routerLink="/marche">Marché</a>
               <a routerLink="/tarifs" routerLinkActive="actif">Tarifs</a>
               <a routerLink="/faq">FAQ</a>
               <a routerLink="/contact">Contact</a>

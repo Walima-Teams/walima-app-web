@@ -88,6 +88,9 @@ import { CONTACT, LIEN_TELECHARGEMENT } from './vitrine-contact';
     .appel-action { background: var(--nuit); color: #fff; border-radius: 1.5rem; padding: 3.5rem 2rem; text-align: center; background-image: radial-gradient(50% 120% at 90% 0, rgb(27 68 188 / .7), transparent 70%); }
     .appel-action .doux { color: rgb(255 255 255 / .75); margin: 1rem auto 1.75rem; max-width: 32rem; }
     .appel-action .actions { justify-content: center; }
+    .marche { text-align: center; }
+    .marche h2 { margin-top: .75rem; }
+    .marche .doux { margin: 1rem auto 1.75rem; max-width: 34rem; }
     .lien-clair { border: 2px solid rgb(255 255 255 / .5); border-radius: 999px; padding: .6rem 1.2rem; font-size: .875rem; font-weight: 600; }
 
     /* Survols */
@@ -230,6 +233,20 @@ import { CONTACT, LIEN_TELECHARGEMENT } from './vitrine-contact';
             <p>Chaque mouvement est enregistré, en francs guinéens.</p>
           </li>
         </ol>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="titre-marche">
+      <div class="v-wrap marche v-anim">
+        <span class="v-eyebrow">Le marché</span>
+        <h2 id="titre-marche">Achetez chez les commerçants Walima</h2>
+        <p class="doux">
+          Parcourez les produits de plusieurs commerces, remplissez un seul panier et payez en une fois.
+        </p>
+        <a class="v-btn" routerLink="/marche">
+          <span class="t">Voir le marché</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m7 6 6 6-6 6M13 6l6 6-6 6" /></svg>
+        </a>
       </div>
     </section>
 

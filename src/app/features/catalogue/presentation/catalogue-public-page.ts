@@ -67,6 +67,8 @@ import { PanierPublic } from './panier-public';
     .pages button { min-width: 2.5rem; min-height: 2.5rem; font: inherit; font-size: .875rem; color: var(--wl-texte); background: var(--wl-surface); border: 1px solid var(--wl-bordure); border-radius: .4rem; cursor: pointer; }
     .pages button[aria-current='page'] { color: var(--wl-nuit); font-weight: 700; background: var(--wl-or); border-color: var(--wl-or); }
     .pages button:disabled { opacity: .45; cursor: default; }
+    .vers-marche { margin: 0; text-align: center; font-size: .9375rem; }
+    .vers-marche a:focus-visible { outline: 0; box-shadow: var(--wl-focus); border-radius: .25rem; }
     .tete-filtres { display: none; }
     .fermer { display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; color: #fff; background: none; border: 0; border-radius: .4rem; cursor: pointer; }
     .voile { display: none; }
@@ -182,6 +184,7 @@ import { PanierPublic } from './panier-public';
                 <button type="button" (click)="page.set(resultat().page + 1)" [disabled]="resultat().page === resultat().pages" aria-label="Page suivante">›</button>
               </nav>
             }
+            <p class="vers-marche"><a class="wl-lien" routerLink="/marche">Voir les autres commerces sur le marché Walima</a></p>
           </div>
 
         </div>
