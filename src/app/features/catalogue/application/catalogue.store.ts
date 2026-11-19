@@ -128,6 +128,11 @@ export class CatalogueStore {
     return this.executer(async () => this._public.set(await firstValueFrom(this.api.public(merchantId))));
   }
 
+  /** 28.24c : relit la boutique sans la vider (zones et prix de livraison changés). */
+  async relirePublic(merchantId: string): Promise<void> {
+    this._public.set(await firstValueFrom(this.api.public(merchantId)));
+  }
+
   private async deposer(f: File): Promise<string> {
     const { url, key } = await firstValueFrom(this.api.urlPhoto(f.type, f.size));
     try {

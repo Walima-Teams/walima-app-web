@@ -144,7 +144,7 @@ export class PanierPublic {
     const id = await this.panier.commander(
       String(champs.get('nom') ?? ''),
       String(champs.get('telephone') ?? ''),
-      this.mode() === 'livraison' ? { mode: 'livraison', zone: this.zone(), adresse: this.adresse() } : { mode: 'retrait' },
+      this.mode() === 'livraison' ? { mode: 'livraison', zone: this.zone(), adresse: this.adresse(), fraisAttendus: this.frais() } : { mode: 'retrait' },
     );
     if (id) await this.router.navigate(['/commande', id], { queryParams: { c: this.merchantId() } });
   }

@@ -14,6 +14,7 @@ import { Component, input } from '@angular/core';
         @case ('organisation') { <rect x="4" y="3" width="16" height="18" rx="1.5" /><path d="M8 7h2M14 7h2M8 11h2M14 11h2M10 21v-4h4v4" /> }
         @case ('commerce') { <path d="m4 9 1.5-5h13L20 9" /><path d="M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 9" /><path d="M5 12v8h14v-8" /> }
         @case ('catalogue') { <path d="M3 12V4h8l10 10-8 8L3 12z" /><circle cx="7.5" cy="8.5" r="1.2" /> }
+        @case ('commandes') { <path d="m3 7 9-4 9 4v10l-9 4-9-4V7z" /><path d="m3 7 9 4 9-4M12 11v10" /> }
         @case ('ventes') { <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /> }
         @case ('fidelite') { <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z" /> }
         @case ('admin') { <path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3z" /><path d="m9 12 2 2 4-4" /> }

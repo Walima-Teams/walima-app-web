@@ -102,6 +102,12 @@ export const routes: Routes = [
           import('./features/ventes/presentation/ventes-page').then((m) => m.VentesPage),
       },
       {
+        path: 'commandes',
+        canActivate: [marchandGuard],
+        loadComponent: () =>
+          import('./features/commandes/presentation/commandes-page').then((m) => m.CommandesPage),
+      },
+      {
         path: 'reclamations',
         canActivate: [marchandGuard],
         loadComponent: () =>

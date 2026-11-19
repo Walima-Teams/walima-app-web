@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { API } from '../../../core/auth/auth.service';
+import { CatalogueStore } from '../../catalogue/application/catalogue.store';
 import { CommandeStore } from './commande.store';
 
 const env = (data: unknown) => ({ statusCode: 201, message: 'ok', data });
@@ -111,6 +112,26 @@ describe('CommandeStore', () => {
     expect(await p).toBeNull();
     expect(store.lignes().map((l) => l.produitId)).toEqual(['p1']);
     expect(store.erreur()).toContain('retiré de votre panier');
+  });
+
+  it('28.24c : prix de zone changé → boutique relue, message, puis second envoi avec le nouveau prix et une nouvelle clé', async () => {
+    const { store, http } = monter();
+    const catalogue = TestBed.inject(CatalogueStore);
+    const choix = { mode: 'livraison' as const, zone: 'Kaloum', adresse: 'Boulbinet' };
+    const p = store.commander('Awa', '622000000', { ...choix, fraisAttendus: 5000 });
+    const r1 = http.expectOne(URL);
+    expect(r1.request.body.fraisAttendus).toBe(5000);
+    r1.flush({ code: 'FRAIS_CHANGES', prix: 8000, message: 'Le prix a changé.' }, { status: 400, statusText: 'Bad Request' });
+    await new Promise((r) => setTimeout(r));
+    const boutique = { commerce: { id: 'm1', livraison: { zones: [{ nom: 'Kaloum', prix: 8000 }] } }, categories: [], produits: [], meilleuresVentes: [] };
+    http.expectOne(`${API}/merchants/catalogue/m1`).flush(env(boutique));
+    expect(await p).toBeNull();
+    expect(store.erreur()).toContain('Le prix de la livraison a changé');
+    expect(catalogue.catalogue()?.commerce.livraison?.zones[0].prix).toBe(8000);
+    void store.commander('Awa', '622000000', { ...choix, fraisAttendus: 8000 });
+    const r2 = http.expectOne(URL);
+    expect(r2.request.body.fraisAttendus).toBe(8000);
+    expect(r2.request.body.cleIdempotence).not.toBe(r1.request.body.cleIdempotence);
   });
 
   it('enlever jusqu’à zéro retire la ligne ; un autre commerce vide le panier', () => {

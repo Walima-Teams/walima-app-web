@@ -37,6 +37,8 @@ export interface ChoixLivraison {
   mode: ModeCommande;
   zone?: string;
   adresse?: string;
+  /** Prix de la zone affiché : s'il a changé, le serveur refuse (FRAIS_CHANGES) sans rien débiter. */
+  fraisAttendus?: number;
 }
 
 export interface DemandeCommande extends ChoixLivraison {

@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { messageDErreur } from '../../../shared/message-erreur';
+import { CatalogueStore } from '../../catalogue/application/catalogue.store';
 import { ChoixLivraison, Commande, CommandeApi, LigneCommande } from '../data-access/commande.api';
 
 /** Le serveur refuse au-delà de 99 par produit (`LigneCommandeDto`). */
@@ -18,6 +19,7 @@ export const QUANTITE_MAX = 99;
 @Injectable({ providedIn: 'root' })
 export class CommandeStore {
   private readonly api = inject(CommandeApi);
+  private readonly catalogue = inject(CatalogueStore);
   private readonly _lignes = signal<LigneCommande[]>([]);
   private readonly _commande = signal<Commande | null>(null);
   private readonly _erreur = signal<string | null>(null);
@@ -66,12 +68,15 @@ export class CommandeStore {
 
   /** Rend l'id de la commande créée, ou null (message dans `erreur`). */
   async commander(nom: string, telephone: string, choix: ChoixLivraison = { mode: 'retrait' }): Promise<string | null> {
-    if (!this.merchantId || !this._lignes().length || this._occupe()) return null;
+    const merchantId = this.merchantId;
+    if (!merchantId || !this._lignes().length || this._occupe()) return null;
     const demande = {
       nom: nom.trim(),
       telephone: telephone.trim(),
       lignes: this._lignes().map((l) => ({ produitId: l.produitId, quantite: l.quantite })),
-      ...(choix.mode === 'livraison' ? { mode: choix.mode, zone: choix.zone, adresse: choix.adresse?.trim() } : { mode: choix.mode }),
+      ...(choix.mode === 'livraison'
+        ? { mode: choix.mode, zone: choix.zone, adresse: choix.adresse?.trim(), fraisAttendus: choix.fraisAttendus }
+        : { mode: choix.mode }),
     };
     // Une autre demande (zone, adresse, numéro…) = une autre clé : sinon le
     // serveur rendrait l'ancienne commande, avec l'ancienne zone et ses frais.
@@ -82,7 +87,7 @@ export class CommandeStore {
     this._occupe.set(true);
     this._erreur.set(null);
     try {
-      const c = await firstValueFrom(this.api.commander(this.merchantId, { ...demande, cleIdempotence: this.cle }));
+      const c = await firstValueFrom(this.api.commander(merchantId, { ...demande, cleIdempotence: this.cle }));
       this._commande.set(c);
       this.changerPanier([]);
       return c.id;
@@ -95,6 +100,20 @@ export class CommandeStore {
           this._lignes.set(this._lignes().filter((l) => !retires.includes(l.produitId)));
           this._erreur.set(
             "Un produit n'est plus disponible : il a été retiré de votre panier. Rien n'a été débité. Vérifiez le total et recommencez.",
+          );
+          return null;
+        }
+        // 28.24c : livraison changée par le marchand pendant que la boutique était ouverte :
+        // on relit ses zones (le panier garde la zone si elle existe encore).
+        const code: unknown = e.error?.code;
+        if (code === 'FRAIS_CHANGES' || code === 'ZONE_INCONNUE' || code === 'LIVRAISON_INDISPONIBLE') {
+          try {
+            await this.catalogue.relirePublic(merchantId);
+          } catch {
+            // La boutique n'a pas pu être relue : le message du serveur suffit, rien n'a été débité.
+          }
+          this._erreur.set(
+            code === 'FRAIS_CHANGES' ? 'Le prix de la livraison a changé : vérifiez le total. Rien n’a été débité.' : messageDErreur(e),
           );
           return null;
         }
