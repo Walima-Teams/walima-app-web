@@ -8,8 +8,10 @@ import {
   CataloguePublic,
   Categorie,
   ChampsProduit,
+  ChampsVariantes,
   Couverture,
   FicheProduit,
+  PhotoProduit,
   Produit,
 } from '../data-access/catalogue.api';
 
@@ -98,6 +100,147 @@ export function champsFiche(s: SaisieFiche): ChampsProduit | string {
   return { nom, prix, stock, remise, description, categorieId: s.categorieId, caracteristiques, pointsForts };
 }
 
+/** 35.2 : mêmes plafonds que le back (`variantes.ts`). */
+export const TAILLES_MAX = 20;
+export const COULEURS_MAX = 12;
+
+/** Grilles toutes faites (US-1) : on coche ce qu'on a. */
+export const GRILLES_TAILLES: readonly { nom: string; tailles: readonly string[] }[] = [
+  { nom: 'Vêtements', tailles: ['XS', 'S', 'M', 'L', 'XL', 'XXL'] },
+  { nom: 'Pointures', tailles: ['36', '37', '38', '39', '40', '41', '42', '43', '44', '45'] },
+  { nom: 'Enfants', tailles: ['2 ans', '4 ans', '6 ans', '8 ans', '10 ans', '12 ans', '14 ans'] },
+];
+
+/** Palette nommée (US-3), renommable une fois choisie ; teinte nulle = imprimé (la pastille montre la photo). */
+export const PALETTE: readonly { nom: string; teinte: string | null }[] = [
+  { nom: 'Noir', teinte: '#1A1A1A' },
+  { nom: 'Blanc', teinte: '#FFFFFF' },
+  { nom: 'Gris', teinte: '#9E9E9E' },
+  { nom: 'Beige', teinte: '#D8C3A5' },
+  { nom: 'Marron', teinte: '#795548' },
+  { nom: 'Rouge', teinte: '#D32F2F' },
+  { nom: 'Rose', teinte: '#EC6FA5' },
+  { nom: 'Orange', teinte: '#F57C00' },
+  { nom: 'Jaune', teinte: '#FBC02D' },
+  { nom: 'Vert', teinte: '#388E3C' },
+  { nom: 'Bleu', teinte: '#1E5BD8' },
+  { nom: 'Bleu marine', teinte: '#1A237E' },
+  { nom: 'Violet', teinte: '#7B1FA2' },
+  { nom: 'Doré', teinte: '#C9A227' },
+  { nom: 'Wax', teinte: null },
+  { nom: 'Multicolore', teinte: null },
+];
+
+/** Une taille en cours de saisie : `cle` stable dans l'écran, `id` du serveur (nul = nouvelle). */
+export interface SaisieTaille {
+  cle: string;
+  id: string | null;
+  nom: string;
+  active: boolean;
+}
+
+export interface SaisieCouleur<P> extends SaisieTaille {
+  teinte: string | null;
+  photos: P[];
+}
+
+/** Variantes en cours de saisie ; `P` = forme d'une photo (panneau à l'écran, clé ou fichier à l'envoi). */
+export interface SaisieVariantes<P = PhotoAEnregistrer> {
+  tailles: SaisieTaille[];
+  couleurs: SaisieCouleur<P>[];
+  prixParVariante: boolean;
+  stockParVariante: boolean;
+  /** Par `cleCase` ; vide = prix du produit, ou stock illimité. */
+  cases: Record<string, { prix: string | number; stock: string | number }>;
+}
+
+/** Variantes prêtes à envoyer : photos des couleurs encore à déposer. */
+export type VariantesAEnvoyer = Omit<ChampsVariantes, 'couleurs'> & {
+  couleurs: (Omit<ChampsVariantes['couleurs'][number], 'photos'> & { photos: PhotoAEnregistrer[] })[];
+};
+
+export function cleCase(taille: string | null, couleur: string | null): string {
+  return `${taille ?? ''}|${couleur ?? ''}`;
+}
+
+/** Les combinaisons dans l'ordre du serveur (tailles puis couleurs) ; un axe vide compte pour une case. */
+export function combinaisons<P>(s: SaisieVariantes<P>): { cle: string; taille: SaisieTaille | null; couleur: SaisieCouleur<P> | null }[] {
+  if (!s.tailles.length && !s.couleurs.length) return [];
+  const ts = s.tailles.length ? s.tailles : [null];
+  const cs = s.couleurs.length ? s.couleurs : [null];
+  return ts.flatMap((taille) => cs.map((couleur) => ({ cle: cleCase(taille?.cle ?? null, couleur?.cle ?? null), taille, couleur })));
+}
+
+/** « M · Rouge », « M » ou « Rouge ». */
+export function libelleVariante(taille: { nom: string } | null, couleur: { nom: string } | null): string {
+  return [taille?.nom.trim(), couleur?.nom.trim()].filter(Boolean).join(' · ');
+}
+
+/**
+ * La saisie d'un produit enregistré (clés = ids du serveur). Un prix de variante
+ * égal à celui du produit revient vide : il suivra le prix du produit.
+ */
+export function saisieVariantes<P>(p: Produit | null, photos: (ph: PhotoProduit[]) => P[]): SaisieVariantes<P> {
+  const cases: SaisieVariantes<P>['cases'] = {};
+  for (const v of p?.variantes ?? []) {
+    const prix = Number(v.prix);
+    cases[cleCase(v.tailleId, v.couleurId)] = { prix: prix === Number(p?.prix) ? '' : prix, stock: v.stock ?? '' };
+  }
+  return {
+    tailles: (p?.tailles ?? []).map((t) => ({ cle: t.id, id: t.id, nom: t.nom, active: t.active })),
+    couleurs: (p?.couleurs ?? []).map((c) => ({ cle: c.id, id: c.id, nom: c.nom, active: c.active, teinte: c.teinte, photos: photos(c.photos) })),
+    prixParVariante: !!p?.prixParVariante,
+    stockParVariante: !!p?.stockParVariante,
+    cases,
+  };
+}
+
+/** Champs de variantes à envoyer, ou le motif du refus (mêmes contrôles que le serveur). */
+export function champsVariantes(s: SaisieVariantes): VariantesAEnvoyer | string {
+  if (s.tailles.length > TAILLES_MAX) return `Au plus ${TAILLES_MAX} tailles par produit.`;
+  if (s.couleurs.length > COULEURS_MAX) return `Au plus ${COULEURS_MAX} couleurs par produit.`;
+  for (const [liste, quoi, max] of [[s.tailles, 'taille', 20], [s.couleurs, 'couleur', 30]] as const) {
+    const vus = new Set<string>();
+    for (const x of liste) {
+      const nom = x.nom.trim();
+      if (!nom) return `Donnez un nom à chaque ${quoi}.`;
+      if (nom.length > max) return `Le nom d’une ${quoi} fait au plus ${max} caractères (« ${nom} »).`;
+      const cle = nom.toLocaleLowerCase('fr');
+      if (vus.has(cle)) return `« ${nom} » figure deux fois.`;
+      vus.add(cle);
+    }
+  }
+  const tropDePhotos = s.couleurs.find((c) => c.photos.length > PHOTOS_MAX);
+  if (tropDePhotos) return `${PHOTOS_MAX} photos au plus pour la couleur « ${tropDePhotos.nom.trim()} ».`;
+  const axes = s.tailles.length > 0 || s.couleurs.length > 0;
+  const prixPar = axes && s.prixParVariante;
+  const stockPar = axes && s.stockParVariante;
+  const champs: VariantesAEnvoyer = {
+    tailles: s.tailles.map((t) => ({ ...(t.id ? { id: t.id } : {}), nom: t.nom.trim(), active: t.active })),
+    couleurs: s.couleurs.map((c) => ({ ...(c.id ? { id: c.id } : {}), nom: c.nom.trim(), teinte: c.teinte, active: c.active, photos: c.photos })),
+    prixParVariante: prixPar,
+    stockParVariante: stockPar,
+  };
+  if (!prixPar && !stockPar) return champs;
+  const variantes: NonNullable<VariantesAEnvoyer['variantes']> = [];
+  for (const { cle, taille, couleur } of combinaisons(s)) {
+    const saisie = s.cases[cle] ?? { prix: '', stock: '' };
+    const v: (typeof variantes)[number] = { taille: taille?.nom.trim() ?? null, couleur: couleur?.nom.trim() ?? null };
+    if (prixPar) {
+      const vide = String(saisie.prix).trim() === '';
+      v.prix = vide ? null : entier(saisie.prix, 1, 1_000_000_000);
+      if (v.prix === null && !vide) return `Prix de « ${libelleVariante(taille, couleur)} » : un nombre entier de GNF, de 1 à 1 milliard (vide = prix du produit).`;
+    }
+    if (stockPar) {
+      const vide = String(saisie.stock).trim() === '';
+      v.stock = vide ? null : entier(saisie.stock, 0, 1_000_000);
+      if (v.stock === null && !vide) return `Stock de « ${libelleVariante(taille, couleur)} » : un nombre entier d’unités, de 0 à 1 000 000 (vide = illimité).`;
+    }
+    variantes.push(v);
+  }
+  return { ...champs, variantes };
+}
+
 /** Motif écrit pour le marchand : affiché tel quel (les autres erreurs passent par `messageDErreur`). */
 class Refus extends Error {}
 
@@ -161,9 +304,15 @@ export class CatalogueStore {
    * Crée (`id` nul) ou modifie un produit : dépose d'abord les nouveaux fichiers (en parallèle),
    * puis envoie les clés dans l'ordre affiché, la première étant la principale.
    */
-  enregistrer(id: string | null, champs: Omit<ChampsProduit, 'photos'>, photos: PhotoAEnregistrer[]): Promise<boolean> {
+  enregistrer(
+    id: string | null,
+    champs: Omit<ChampsProduit, 'photos'>,
+    photos: PhotoAEnregistrer[],
+    variantes?: VariantesAEnvoyer,
+  ): Promise<boolean> {
     return this.ecrire(async () => {
-      const envoi: ChampsProduit = { ...champs, photos: await this.deposerTout(photos) };
+      const [cles, v] = await Promise.all([this.deposerTout(photos), this.deposerVariantes(variantes)]);
+      const envoi: ChampsProduit = { ...champs, ...v, photos: cles };
       await firstValueFrom(id ? this.api.modifier(id, envoi) : this.api.creer(envoi));
     });
   }
@@ -185,14 +334,18 @@ export class CatalogueStore {
    * Enregistre la fiche ouverte (nouvelles photos déposées d'abord, si `photos` est donné) ;
    * la fiche et la grille prennent le produit rendu par le serveur, sans relecture.
    */
-  enregistrerFiche(champs: ChampsProduit, photos?: PhotoAEnregistrer[]): Promise<boolean> {
+  enregistrerFiche(champs: ChampsProduit, photos?: PhotoAEnregistrer[], variantes?: VariantesAEnvoyer): Promise<boolean> {
     const f = this._fiche();
     if (!f) return Promise.resolve(false);
     let ok = false;
     return this.executer(async () => {
-      const envoi = photos ? { ...champs, photos: await this.deposerTout(photos) } : champs;
+      const [cles, v] = photos || variantes ? await Promise.all([photos && this.deposerTout(photos), this.deposerVariantes(variantes)]) : [];
+      const envoi: ChampsProduit = { ...champs, ...v, ...(cles ? { photos: cles } : {}) };
       const p = await firstValueFrom(this.api.modifier(f.id, envoi));
-      this._fiche.update((x) => (x?.id === p.id ? { ...x, ...p } : x));
+      // Seuls les morceaux propres à la fiche sont gardés : un produit qui perd ses variantes n'en garde aucune trace.
+      this._fiche.update((x) =>
+        x?.id === p.id ? { ...p, statistiques: x.statistiques, dernieresCommandes: x.dernieresCommandes, notes: x.notes } : x,
+      );
       this._produits.update((l) => l.map((q) => (q.id === p.id ? p : q)));
       ok = true;
     }).then(() => ok);
@@ -259,6 +412,13 @@ export class CatalogueStore {
     if (refus) throw new Refus(refus);
     if (photos.length > PHOTOS_MAX) throw new Refus(`${PHOTOS_MAX} photos au plus par produit.`);
     return Promise.all(photos.map((p) => (typeof p === 'string' ? p : this.deposer(p))));
+  }
+
+  /** Les nouvelles photos des couleurs déposées (toutes en parallèle), remplacées par leurs clés. */
+  private async deposerVariantes(v?: VariantesAEnvoyer): Promise<ChampsVariantes | undefined> {
+    if (!v) return undefined;
+    const couleurs = await Promise.all(v.couleurs.map(async (c) => ({ ...c, photos: await this.deposerTout(c.photos) })));
+    return { ...v, couleurs };
   }
 
   private async deposer(f: File): Promise<string> {

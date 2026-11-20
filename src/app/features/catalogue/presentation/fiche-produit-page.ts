@@ -17,9 +17,12 @@ import {
   POINTS_FORTS_MAX,
   SaisieFiche,
   champsFiche,
+  champsVariantes,
+  libelleVariante,
 } from '../application/catalogue.store';
 import { Caracteristique, Remise } from '../data-access/catalogue.api';
 import { EditeurPhotos, PhotoPanneau, libererApercus, photosAEditer, photosAEnregistrer } from './editeur-photos';
+import { EditeurVariantes, empreinteVariantes, libererVariantes, variantesAEditer, variantesAEnregistrer } from './editeur-variantes';
 
 const ZONE = 'Africa/Conakry';
 const fmtJour = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: ZONE });
@@ -41,7 +44,7 @@ interface Rappel {
 /** Fiche d'un produit côté marchand (28.22c) : photos, informations, ventes des 6 derniers mois, rappels ; tout se modifie sur place. */
 @Component({
   selector: 'app-fiche-produit-page',
-  imports: [DecimalPipe, FormsModule, RouterLink, EditeurPhotos, ButtonModule, ConfirmDialogModule, InputTextModule, SelectModule, TextareaModule],
+  imports: [DecimalPipe, FormsModule, RouterLink, EditeurPhotos, EditeurVariantes, ButtonModule, ConfirmDialogModule, InputTextModule, SelectModule, TextareaModule],
   providers: [ConfirmationService],
   template: `
     <div class="wl-page">
@@ -79,11 +82,13 @@ interface Rappel {
                     <input pInputText name="prix" type="number" min="1" max="1000000000" step="1" inputmode="numeric" [ngModel]="prix()" (ngModelChange)="prix.set($event ?? '')" />
                     @if (prixSaisi(); as n) { <span class="wl-aide">{{ n | number: '1.0-0' }} GNF : {{ lettres(n) }}</span> }
                   </label>
-                  <label class="wl-champ">
-                    <span class="wl-label">Unités en stock</span>
-                    <input pInputText name="stock" type="number" min="0" max="1000000" step="1" inputmode="numeric" [ngModel]="stock()" (ngModelChange)="stock.set($event ?? '')" />
-                    <span class="wl-aide">Vide = stock non suivi. À zéro, vos clients ne peuvent plus commander.</span>
-                  </label>
+                  @if (!variantes().stockParVariante) {
+                    <label class="wl-champ">
+                      <span class="wl-label">Unités en stock</span>
+                      <input pInputText name="stock" type="number" min="0" max="1000000" step="1" inputmode="numeric" [ngModel]="stock()" (ngModelChange)="stock.set($event ?? '')" />
+                      <span class="wl-aide">Vide = stock non suivi. À zéro, vos clients ne peuvent plus commander.</span>
+                    </label>
+                  }
                   <div class="wl-champ">
                     <span class="wl-label" id="fp-lib-remise">Remise</span>
                     <p-select [options]="typesRemise" optionLabel="label" optionValue="value" name="remiseType" ariaLabelledBy="fp-lib-remise" appendTo="body"
@@ -118,6 +123,8 @@ interface Rappel {
                     <button type="button" class="fp-lien" (click)="caracteristiques.set([...caracteristiques(), { libelle: '', valeur: '' }])">Ajouter une caractéristique</button>
                   }
                 </fieldset>
+                <h3 class="fp-sous-titre">Tailles et couleurs</h3>
+                <app-editeur-variantes [(saisie)]="variantes" [prixProduit]="prixSaisi()" />
                 <div class="wl-actions fp-pied">
                   <button pButton type="button" severity="secondary" [outlined]="true" label="Annuler" [disabled]="store.occupe()" (click)="annuler()"></button>
                   <button pButton type="submit" label="Enregistrer" [loading]="store.occupe()" [disabled]="store.occupe()"></button>
@@ -146,12 +153,16 @@ interface Rappel {
                   <h2 class="fp-nom">{{ f.nom }}</h2>
                   <p class="fp-etat">
                     @if (!f.active) { <span class="wl-badge wl-badge-attention">Retiré du catalogue</span> }
-                    @if (f.stock === 0) {
+                    @if (f.enRupture ?? f.stock === 0) {
                       <span class="wl-badge wl-badge-danger">En rupture</span>
                     } @else {
                       <span class="wl-badge wl-badge-ok">Disponible</span>
                     }
-                    <span class="fp-unites">{{ f.stock === null ? 'Stock non suivi' : (f.stock | number: '1.0-0') + (f.stock > 1 ? ' unités' : ' unité') }}</span>
+                    @if (f.stockParVariante) {
+                      <span class="fp-unites">Stock compté par variante</span>
+                    } @else {
+                      <span class="fp-unites">{{ f.stock === null ? 'Stock non suivi' : (f.stock | number: '1.0-0') + (f.stock > 1 ? ' unités' : ' unité') }}</span>
+                    }
                   </p>
                 </div>
                 <div class="fp-prix">
@@ -189,6 +200,49 @@ interface Rappel {
                 </ul>
               } @else {
                 <p class="wl-vide">Aucune caractéristique. Ajoutez-en (poids, origine, taille…) avec « Modifier ».</p>
+              }
+              <h3 class="fp-sous-titre">Tailles et couleurs</h3>
+              @if (f.tailles?.length || f.couleurs?.length) {
+                @if (f.tailles?.length) {
+                  <ul class="fp-variantes" aria-label="Tailles">
+                    @for (t of f.tailles; track t.id) {
+                      <li [class.fp-desactivee]="!t.active">{{ t.nom }}@if (!t.active) { <span class="fp-sr"> (désactivée)</span> }</li>
+                    }
+                  </ul>
+                }
+                @if (f.couleurs?.length) {
+                  <ul class="fp-variantes" aria-label="Couleurs">
+                    @for (c of f.couleurs; track c.id) {
+                      <li [class.fp-desactivee]="!c.active">
+                        <span class="fp-rond" [class.fp-imprime]="!c.teinte && !c.photos[0]?.url" [style.background-color]="c.teinte"
+                              [style.background-image]="!c.teinte && c.photos[0]?.url ? 'url(' + c.photos[0].url + ')' : null" aria-hidden="true"></span>
+                        {{ c.nom }}@if (c.photos.length) { <span class="fp-nb">({{ c.photos.length }} photo{{ c.photos.length > 1 ? 's' : '' }})</span> }@if (!c.active) { <span class="fp-sr"> (désactivée)</span> }
+                      </li>
+                    }
+                  </ul>
+                }
+                @if (f.prixParVariante || f.stockParVariante) {
+                  <table class="fp-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Variante</th>
+                        @if (f.prixParVariante) { <th scope="col">Prix</th> }
+                        @if (f.stockParVariante) { <th scope="col">Stock</th> }
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (v of lignesVariantes(); track v.id) {
+                        <tr [class.fp-desactivee]="!v.disponible">
+                          <th scope="row">{{ v.libelle }}</th>
+                          @if (f.prixParVariante) { <td>{{ v.prix | number: '1.0-0' }} GNF</td> }
+                          @if (f.stockParVariante) { <td>{{ v.stock === null ? 'Illimité' : (v.stock | number: '1.0-0') }}</td> }
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                }
+              } @else {
+                <p class="wl-vide">Aucune taille ni couleur. Ajoutez-en avec « Modifier ».</p>
               }
             }
           </section>
@@ -355,6 +409,17 @@ interface Rappel {
     .fp-caracs strong { font-size: .875rem; color: var(--wl-texte); }
     .fp-pastille { display: grid; flex: none; place-items: center; width: 2.5rem; height: 2.5rem; color: var(--wl-bleu); background: var(--wl-fond-2); border-radius: .65rem; }
     .fp-pastille svg { width: 1.2rem; height: 1.2rem; }
+    .fp-variantes { display: flex; flex-wrap: wrap; gap: .45rem; margin: 0; padding: 0; list-style: none; }
+    .fp-variantes li { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .7rem; font-size: .8125rem; font-weight: 600; color: var(--wl-texte); background: var(--wl-fond); border-radius: 999px; }
+    .fp-desactivee, .fp-variantes li.fp-desactivee { color: var(--wl-discret); text-decoration: line-through; }
+    .fp-rond { width: 1.1rem; height: 1.1rem; background-position: center; background-size: cover; border: 1px solid var(--wl-bordure); border-radius: 999px; }
+    .fp-imprime { background-image: repeating-conic-gradient(#F57C00 0 25%, #1E5BD8 0 50%, #FBC02D 0 75%, #388E3C 0 100%); background-size: .55rem .55rem; }
+    .fp-nb { font-weight: 400; color: var(--wl-discret); }
+    .fp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .fp-table { width: 100%; border-collapse: collapse; font-size: .8125rem; }
+    .fp-table th, .fp-table td { padding: .45rem .4rem; text-align: left; border-bottom: 1px solid var(--wl-bordure); }
+    .fp-table thead th { font-size: .7rem; font-weight: 700; text-transform: uppercase; color: var(--wl-discret); }
+    .fp-table tbody th { font-weight: 600; }
 
     .fp-periode { padding: .3rem .75rem; font-size: .75rem; font-weight: 600; color: var(--wl-texte-doux); border: 1px solid var(--wl-bordure); border-radius: 999px; }
     .fp-mesures { display: inline-flex; margin-top: .75rem; padding: .2rem; background: var(--wl-fond); border-radius: 999px; }
@@ -448,8 +513,17 @@ export class FicheProduitPage implements OnInit, OnDestroy {
   protected readonly caracteristiques = signal<Caracteristique[]>([]);
   protected readonly pointsForts = signal<string[]>([]);
   protected readonly photos = signal<PhotoPanneau[]>([]);
+  protected readonly variantes = signal(variantesAEditer(null));
   private etatInitial = '';
   private photosInitiales = '';
+  private variantesInitiales = '';
+
+  /** Combinaisons enregistrées, nommées « M · Rouge ». */
+  protected readonly lignesVariantes = computed(() => {
+    const f = this.store.fiche();
+    const nom = (liste: { id: string; nom: string }[] | undefined, id: string | null) => (id ? (liste?.find((x) => x.id === id) ?? null) : null);
+    return (f?.variantes ?? []).map((v) => ({ ...v, libelle: libelleVariante(nom(f?.tailles, v.tailleId), nom(f?.couleurs, v.couleurId)) }));
+  });
 
   protected readonly nomCategorie = computed(() => {
     const id = this.store.fiche()?.categorieId;
@@ -512,6 +586,7 @@ export class FicheProduitPage implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     libererApercus(this.photos());
+    libererVariantes(this.variantes());
   }
 
   protected charger(): Promise<void> {
@@ -544,6 +619,9 @@ export class FicheProduitPage implements OnInit, OnDestroy {
     const f = this.store.fiche();
     if (!f) return;
     libererApercus(this.photos());
+    libererVariantes(this.variantes());
+    this.variantes.set(variantesAEditer(f));
+    this.variantesInitiales = empreinteVariantes(this.variantes());
     this.nom.set(f.nom);
     this.prix.set(f.prix);
     this.stock.set(f.stock ?? '');
@@ -592,9 +670,13 @@ export class FicheProduitPage implements OnInit, OnDestroy {
       pointsForts: this.pointsForts(),
     });
     if (typeof champs === 'string') return annoncer(this.toast, 'error', champs);
-    // Photos envoyées seulement si elles ont changé : rien n'est redéposé pour rien.
+    // Photos et variantes envoyées seulement si elles ont changé : rien n'est redéposé pour rien.
     const photos = this.empreintePhotos() === this.photosInitiales ? undefined : photosAEnregistrer(this.photos());
-    if (await this.store.enregistrerFiche(champs, photos)) {
+    const variantes = empreinteVariantes(this.variantes()) === this.variantesInitiales ? undefined : champsVariantes(variantesAEnregistrer(this.variantes()));
+    if (typeof variantes === 'string') return annoncer(this.toast, 'error', variantes);
+    // Stock compté par variante : celui du produit n'est plus saisi, on n'y touche pas.
+    if (this.variantes().stockParVariante) delete champs.stock;
+    if (await this.store.enregistrerFiche(champs, photos, variantes)) {
       annoncer(this.toast, 'success', `« ${champs.nom} » est enregistré.`);
       this.fermerEdition();
     }
@@ -672,6 +754,8 @@ export class FicheProduitPage implements OnInit, OnDestroy {
   private fermerEdition(): void {
     libererApercus(this.photos());
     this.photos.set([]);
+    libererVariantes(this.variantes());
+    this.variantes.set(variantesAEditer(null));
     this.edition.set(false);
     this.vue.set(0);
   }
@@ -684,7 +768,7 @@ export class FicheProduitPage implements OnInit, OnDestroy {
   private etat(): string {
     return JSON.stringify([
       this.nom(), String(this.prix()), String(this.stock()), this.remiseType(), String(this.remiseValeur()), this.description(),
-      this.categorieId(), this.caracteristiques(), this.pointsForts(), this.empreintePhotos(),
+      this.categorieId(), this.caracteristiques(), this.pointsForts(), this.empreintePhotos(), empreinteVariantes(this.variantes()),
     ]);
   }
 }

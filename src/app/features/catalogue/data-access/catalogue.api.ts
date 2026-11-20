@@ -26,6 +26,48 @@ export interface Produit {
   /** 28.22a : au plus 6 paires, au plus 10 points forts. */
   caracteristiques: Caracteristique[];
   pointsForts: string[];
+  /** 35.1 : présents seulement si le produit a des tailles ou des couleurs. */
+  tailles?: TailleProduit[];
+  couleurs?: CouleurProduit[];
+  prixParVariante?: boolean;
+  stockParVariante?: boolean;
+  /** Une ligne par combinaison taille × couleur, dans l'ordre de la grille. */
+  variantes?: VarianteProduit[];
+  aPartirDe?: number;
+  enRupture?: boolean;
+}
+
+/** Une taille du produit ; désactivée = gardée mais non choisissable. */
+export interface TailleProduit {
+  id: string;
+  nom: string;
+  active: boolean;
+}
+
+/** Une couleur ; `teinte` nulle = imprimé (Wax, Multicolore). */
+export interface CouleurProduit extends TailleProduit {
+  teinte: string | null;
+  photos: PhotoProduit[];
+}
+
+/** Une combinaison : `prix` = celui de la variante, ou du produit s'il n'en a pas ; `stock` nul = illimité. */
+export interface VarianteProduit {
+  id: string;
+  tailleId: string | null;
+  couleurId: string | null;
+  prix: number;
+  stock: number | null;
+  disponible: boolean;
+}
+
+/** Ce que le marchand envoie pour les variantes (35.1) : listes remplacées, combinaisons désignées par leurs noms. */
+export interface ChampsVariantes {
+  tailles: { id?: string; nom: string; active: boolean }[];
+  couleurs: { id?: string; nom: string; teinte: string | null; active: boolean; photos: string[] }[];
+  prixParVariante: boolean;
+  stockParVariante: boolean;
+  /** `prix` nul = prix du produit ; `stock` nul = illimité. */
+  variantes?: { taille: string | null; couleur: string | null; prix?: number | null; stock?: number | null }[];
 }
 
 export interface Caracteristique {
@@ -60,7 +102,7 @@ export interface Categorie {
 }
 
 /** Ce que le marchand envoie pour créer ou modifier un produit ; `photos` = clés dans l'ordre. */
-export interface ChampsProduit {
+export interface ChampsProduit extends Partial<ChampsVariantes> {
   nom?: string;
   prix?: number;
   photos?: string[];

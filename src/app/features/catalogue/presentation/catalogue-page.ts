@@ -12,9 +12,10 @@ import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { montantEnLettres } from '../../../shared/montant-en-lettres';
 import { annoncer, toasterRetours } from '../../../shared/retours';
-import { CatalogueStore, refusPhoto } from '../application/catalogue.store';
+import { CatalogueStore, champsVariantes, refusPhoto } from '../application/catalogue.store';
 import { Categorie, Produit } from '../data-access/catalogue.api';
 import { EditeurPhotos, PhotoPanneau, libererApercus, photosAEditer, photosAEnregistrer } from './editeur-photos';
+import { EditeurVariantes, empreinteVariantes, libererVariantes, variantesAEditer, variantesAEnregistrer } from './editeur-variantes';
 
 /** Filtre de la grille : tout, sans catégorie, ou l'id d'une catégorie. */
 type Filtre = 'tout' | 'sans' | string;
@@ -22,7 +23,7 @@ type Filtre = 'tout' | 'sans' | string;
 /** Écran du marchand : catalogue en grille de cartes, création et modification dans un panneau latéral (28.21b). */
 @Component({
   selector: 'app-catalogue-page',
-  imports: [DecimalPipe, FormsModule, RouterLink, EditeurPhotos, ButtonModule, ConfirmDialogModule, DialogModule, DrawerModule, InputTextModule, SelectModule, TextareaModule],
+  imports: [DecimalPipe, FormsModule, RouterLink, EditeurPhotos, EditeurVariantes, ButtonModule, ConfirmDialogModule, DialogModule, DrawerModule, InputTextModule, SelectModule, TextareaModule],
   providers: [ConfirmationService],
   template: `
     <div class="wl-page">
@@ -156,6 +157,7 @@ type Filtre = 'tout' | 'sans' | string;
           <span class="wl-aide cat-compteur">{{ description().length }} / 500</span>
         </label>
 
+        <app-editeur-variantes [(saisie)]="variantes" [prixProduit]="prixValide()" />
       </form>
       <ng-template #footer>
         <div class="cat-panneau-pied">
@@ -264,7 +266,9 @@ export class CataloguePage implements OnInit, OnDestroy {
   protected readonly description = signal('');
   protected readonly categorieId = signal<string | null>(null);
   protected readonly photos = signal<PhotoPanneau[]>([]);
+  protected readonly variantes = signal(variantesAEditer(null));
   private etatInitial = '';
+  private variantesInitiales = '';
 
   /** Nombre de produits par catégorie (`null` = sans catégorie). */
   protected readonly compte = computed(() => {
@@ -298,6 +302,7 @@ export class CataloguePage implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     libererApercus(this.photos());
+    libererVariantes(this.variantes());
   }
 
   protected lettres(n: number): string {
@@ -320,6 +325,9 @@ export class CataloguePage implements OnInit, OnDestroy {
     this.description.set(p?.description ?? '');
     this.categorieId.set(p?.categorieId ?? null);
     this.photos.set(photosAEditer(p?.photos ?? []));
+    libererVariantes(this.variantes());
+    this.variantes.set(variantesAEditer(p));
+    this.variantesInitiales = empreinteVariantes(this.variantes());
     this.etatInitial = this.etat();
     this.panneau.set({ id: p?.id ?? null });
   }
@@ -350,7 +358,10 @@ export class CataloguePage implements OnInit, OnDestroy {
     const champs = ouvert.id
       ? { nom, prix, description, categorieId: this.categorieId() }
       : { nom, prix, ...(description ? { description } : {}), ...(this.categorieId() ? { categorieId: this.categorieId() } : {}) };
-    if (await this.store.enregistrer(ouvert.id, champs, photosAEnregistrer(this.photos()))) {
+    // Variantes envoyées seulement si elles ont changé.
+    const variantes = empreinteVariantes(this.variantes()) === this.variantesInitiales ? undefined : champsVariantes(variantesAEnregistrer(this.variantes()));
+    if (typeof variantes === 'string') return annoncer(this.toast, 'error', variantes);
+    if (await this.store.enregistrer(ouvert.id, champs, photosAEnregistrer(this.photos()), variantes)) {
       annoncer(this.toast, 'success', ouvert.id ? `« ${nom} » est enregistré.` : `« ${nom} » est ajouté au catalogue.`);
       this.fermer();
     }
@@ -434,11 +445,15 @@ export class CataloguePage implements OnInit, OnDestroy {
   private fermer(): void {
     libererApercus(this.photos());
     this.photos.set([]);
+    libererVariantes(this.variantes());
+    this.variantes.set(variantesAEditer(null));
     this.panneau.set(null);
   }
 
   /** Empreinte de la saisie, pour ne demander confirmation que s'il y a quelque chose à perdre. */
   private etat(): string {
-    return JSON.stringify([this.nom(), String(this.prix()), this.description(), this.categorieId(), this.photos().map((p) => p.id)]);
+    return JSON.stringify([
+      this.nom(), String(this.prix()), this.description(), this.categorieId(), this.photos().map((p) => p.id), empreinteVariantes(this.variantes()),
+    ]);
   }
 }

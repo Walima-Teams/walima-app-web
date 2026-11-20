@@ -3,7 +3,18 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { API } from '../../../core/auth/auth.service';
-import { CatalogueStore, POIDS_PHOTO_MAX, SaisieFiche, champsFiche, refusPhoto } from './catalogue.store';
+import {
+  CatalogueStore,
+  POIDS_PHOTO_MAX,
+  SaisieFiche,
+  SaisieVariantes,
+  champsFiche,
+  champsVariantes,
+  cleCase,
+  combinaisons,
+  refusPhoto,
+  saisieVariantes,
+} from './catalogue.store';
 
 const env = (data: unknown) => ({ statusCode: 200, message: 'ok', data });
 const attendre = () => new Promise((r) => setTimeout(r));
@@ -67,6 +78,87 @@ describe('champsFiche (28.22c)', () => {
   });
 });
 
+describe('variantes (35.2)', () => {
+  const t = (cle: string, nom: string, id: string | null = null, active = true) => ({ cle, id, nom, active });
+  const c = (cle: string, nom: string, photos: (string | File)[] = [], id: string | null = null) => ({ cle, id, nom, active: true, teinte: null, photos });
+  const vide = (s: Partial<SaisieVariantes> = {}): SaisieVariantes => ({ tailles: [], couleurs: [], prixParVariante: false, stockParVariante: false, cases: {}, ...s });
+
+  it('combinaisons : tailles puis couleurs, un axe vide compte pour une case, rien sans axe', () => {
+    expect(combinaisons(vide())).toEqual([]);
+    const s = vide({ tailles: [t('a', 'M'), t('b', 'L')], couleurs: [c('x', 'Rouge')] });
+    expect(combinaisons(s).map((l) => l.cle)).toEqual(['a|x', 'b|x']);
+    expect(combinaisons(vide({ couleurs: [c('x', 'Rouge')] })).map((l) => l.cle)).toEqual(['|x']);
+  });
+
+  it('relit un produit : ids gardés, prix égal à celui du produit = vide (il le suit), stock nul = vide', () => {
+    const s = saisieVariantes(
+      {
+        prix: 5000,
+        tailles: [{ id: 't1', nom: 'M', active: false }],
+        couleurs: [{ id: 'c1', nom: 'Wax', active: true, teinte: null, photos: [{ cle: 'k1', url: 'u1' }] }],
+        prixParVariante: true,
+        stockParVariante: true,
+        variantes: [{ id: 'v1', tailleId: 't1', couleurId: 'c1', prix: 5000, stock: null, disponible: false }],
+      } as never,
+      (ph) => ph.map((x) => x.cle),
+    );
+    expect(s).toEqual({
+      tailles: [{ cle: 't1', id: 't1', nom: 'M', active: false }],
+      couleurs: [{ cle: 'c1', id: 'c1', nom: 'Wax', active: true, teinte: null, photos: ['k1'] }],
+      prixParVariante: true,
+      stockParVariante: true,
+      cases: { [cleCase('t1', 'c1')]: { prix: '', stock: '' } },
+    });
+  });
+
+  it('envoie les noms nettoyés, les ids existants, et chaque combinaison (vide = null)', () => {
+    const s = vide({
+      tailles: [t('t1', ' M ', 't1'), t('n1', '46')],
+      couleurs: [c('n2', 'Rouge vif', ['kyc/a.jpg'])],
+      prixParVariante: true,
+      stockParVariante: true,
+      cases: { [cleCase('t1', 'n2')]: { prix: '7000', stock: 0 }, [cleCase('n1', 'n2')]: { prix: ' ', stock: '' } },
+    });
+    expect(champsVariantes(s)).toEqual({
+      tailles: [{ id: 't1', nom: 'M', active: true }, { nom: '46', active: true }],
+      couleurs: [{ nom: 'Rouge vif', teinte: null, active: true, photos: ['kyc/a.jpg'] }],
+      prixParVariante: true,
+      stockParVariante: true,
+      variantes: [
+        { taille: 'M', couleur: 'Rouge vif', prix: 7000, stock: 0 },
+        { taille: '46', couleur: 'Rouge vif', prix: null, stock: null },
+      ],
+    });
+  });
+
+  it('interrupteurs coupés : aucune combinaison envoyée ; sans axe, interrupteurs forcés à faux', () => {
+    expect(champsVariantes(vide({ tailles: [t('a', 'M')] }))).not.toHaveProperty('variantes');
+    expect(champsVariantes(vide({ prixParVariante: true, stockParVariante: true }))).toEqual({
+      tailles: [], couleurs: [], prixParVariante: false, stockParVariante: false,
+    });
+  });
+
+  it('seul le champ de l’interrupteur mis part', () => {
+    const s = champsVariantes(vide({ tailles: [t('a', 'M')], stockParVariante: true, cases: { 'a|': { prix: '9000', stock: '4' } } }));
+    expect(s).toMatchObject({ variantes: [{ taille: 'M', couleur: null, stock: 4 }] });
+    expect((s as { variantes: object[] }).variantes[0]).not.toHaveProperty('prix');
+  });
+
+  it.each([
+    [{ tailles: [t('a', ' ')] }, 'Donnez un nom à chaque taille'],
+    [{ tailles: [t('a', 'M'), t('b', 'm ')] }, '« m » figure deux fois'],
+    [{ tailles: [t('a', 'x'.repeat(21))] }, '20 caractères'],
+    [{ couleurs: [c('a', 'x'.repeat(31))] }, '30 caractères'],
+    [{ tailles: Array.from({ length: 21 }, (_, i) => t(`k${i}`, `T${i}`)) }, 'Au plus 20 tailles'],
+    [{ couleurs: Array.from({ length: 13 }, (_, i) => c(`k${i}`, `C${i}`)) }, 'Au plus 12 couleurs'],
+    [{ couleurs: [c('a', 'Wax', ['1', '2', '3', '4', '5', '6'])] }, '5 photos au plus pour la couleur « Wax »'],
+    [{ tailles: [t('a', 'M')], prixParVariante: true, cases: { 'a|': { prix: '0', stock: '' } } }, 'Prix de « M »'],
+    [{ tailles: [t('a', 'M')], couleurs: [c('b', 'Rouge')], stockParVariante: true, cases: { 'a|b': { prix: '', stock: '-1' } } }, 'Stock de « M · Rouge »'],
+  ] as [Partial<SaisieVariantes>, string][])('refuse %#', (s, motif) => {
+    expect(champsVariantes(vide(s))).toContain(motif);
+  });
+});
+
 describe('CatalogueStore : fiche d’un produit (28.22c)', () => {
   const produit = { id: 'p1', nom: 'Riz', prix: 25000, prixRemise: 25000, remise: null, stock: 3, description: null, categorieId: null, photos: [], active: true, caracteristiques: [], pointsForts: [] };
   const fiche = {
@@ -95,6 +187,29 @@ describe('CatalogueStore : fiche d’un produit (28.22c)', () => {
     expect(await p).toBe(true);
     http.verify(); // aucune relecture
     expect(store.fiche()).toMatchObject({ stock: 0, prixRemise: 22500, statistiques: { montant: 50000 }, notes: [{ id: 'n1' }] });
+  });
+
+  it('variantes : photo de couleur déposée puis sa clé envoyée ; un produit qui perd ses variantes n’en garde pas trace', async () => {
+    const { store, http } = await ouvrir();
+    const v = { tailles: [], couleurs: [{ nom: 'Rouge', teinte: '#D32F2F', active: true, photos: [photo('rouge.jpg')] }], prixParVariante: false, stockParVariante: false };
+    const p = store.enregistrerFiche({ nom: 'Riz' }, undefined, v);
+    await attendre();
+    http.expectOne(`${API}/merchants/produits/photo-url`).flush(env({ url: 'https://seau.example/r', key: 'kyc/u/produits/rouge.jpg' }));
+    await attendre();
+    http.expectOne('https://seau.example/r').flush(null);
+    await attendre();
+    const req = http.expectOne(`${API}/merchants/produits/p1`);
+    expect(req.request.body).toEqual({ nom: 'Riz', ...v, couleurs: [{ ...v.couleurs[0], photos: ['kyc/u/produits/rouge.jpg'] }] });
+    req.flush(env({ ...produit, couleurs: [{ id: 'c1', nom: 'Rouge', teinte: '#D32F2F', active: true, photos: [] }], variantes: [] }));
+    expect(await p).toBe(true);
+    expect(store.fiche()?.couleurs?.[0].id).toBe('c1');
+
+    const q = store.enregistrerFiche({}, undefined, { tailles: [], couleurs: [], prixParVariante: false, stockParVariante: false });
+    await attendre();
+    http.expectOne(`${API}/merchants/produits/p1`).flush(env(produit));
+    expect(await q).toBe(true);
+    expect(store.fiche()).not.toHaveProperty('couleurs');
+    expect(store.fiche()).toMatchObject({ notes: [{ id: 'n1' }] });
   });
 
   it('ajoute et supprime une note ; un rappel vide n’envoie rien', async () => {

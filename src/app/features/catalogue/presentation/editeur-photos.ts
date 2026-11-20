@@ -19,6 +19,11 @@ export function photosAEditer(photos: PhotoProduit[]): PhotoPanneau[] {
   return photos.map((ph) => ({ id: suivant++, cle: ph.cle, fichier: null, apercu: ph.url }));
 }
 
+/** Un fichier choisi, avec son aperçu local (à libérer par `libererApercus`). */
+export function photoNouvelle(f: File): PhotoPanneau {
+  return { id: suivant++, cle: null, fichier: f, apercu: URL.createObjectURL(f) };
+}
+
 /** Ce que le store dépose puis envoie, dans l'ordre affiché. */
 export function photosAEnregistrer(photos: PhotoPanneau[]): PhotoAEnregistrer[] {
   return photos.map((ph) => ph.fichier ?? (ph.cle as string));
@@ -161,7 +166,7 @@ export class EditeurPhotos {
         annoncer(this.toast, 'warn', `${PHOTOS_MAX} photos au plus par produit : les suivantes ne sont pas ajoutées.`);
         break;
       }
-      liste.push({ id: suivant++, cle: null, fichier: f, apercu: URL.createObjectURL(f) });
+      liste.push(photoNouvelle(f));
     }
     this.photos.set(liste);
   }
