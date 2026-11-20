@@ -141,7 +141,7 @@ const SUIVIS: Record<SuiviLivraison, { texte: string; severite: Severite }> = {
                       </div></td>
                       <td data-etiquette="Produits">
                         <ul class="cmd-produits">
-                          @for (l of c.lignes; track l.produitId) { <li>{{ l.quantite }} × {{ l.nom }}</li> }
+                          @for (l of c.lignes; track $index) { <li>{{ l.quantite }} × {{ l.nom }}@if (l.variante) { ({{ l.variante }})}</li> }
                         </ul>
                       </td>
                       <td class="cmd-adresse" data-etiquette="Livraison">

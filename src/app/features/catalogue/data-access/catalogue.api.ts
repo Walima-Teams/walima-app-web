@@ -137,6 +137,28 @@ export interface ProduitPublic {
   photos: string[];
   /** Date ISO de création (pastille NOUVEAU). */
   creeLe: string;
+  /** 35.1 : présents seulement si le produit a des tailles ou des couleurs (désactivées comprises). */
+  tailles?: TailleProduit[];
+  couleurs?: CouleurPublique[];
+  variantes?: VariantePublique[];
+  /** Plus petit prix remisé disponible. */
+  aPartirDe?: number;
+}
+
+/** Une couleur vue par l'acheteur : photos en adresses ; `teinte` nulle = imprimé. */
+export interface CouleurPublique extends TailleProduit {
+  teinte: string | null;
+  photos: string[];
+}
+
+/** Une combinaison vue par l'acheteur : prix remisé, disponibilité, jamais le stock. */
+export interface VariantePublique {
+  id: string;
+  tailleId: string | null;
+  couleurId: string | null;
+  prix: number;
+  prixRemise: number;
+  disponible: boolean;
 }
 
 /** La boutique telle que le marchand l'a configurée (28.21c). */

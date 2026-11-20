@@ -4,6 +4,8 @@ import { RouterLink } from '@angular/router';
 import { libelleActivite } from '../../commerce/data-access/activites';
 import { CommercePublic } from '../data-access/catalogue.api';
 import { lieu } from '../application/vitrine-boutique';
+import { ContenuPartage } from '../application/partage';
+import { BoutonPartager } from './bouton-partager';
 
 /** Une étape du fil d'Ariane ; sans lien = page courante. */
 export interface Etape {
@@ -15,7 +17,7 @@ export interface Etape {
 /** Héros pleine largeur : couverture réglée par le marchand (fond de la charte sinon), nom, infos, fil d'Ariane. */
 @Component({
   selector: 'app-heros-boutique',
-  imports: [DecimalPipe, RouterLink],
+  imports: [DecimalPipe, RouterLink, BoutonPartager],
   styles: `
     :host { display: block; }
     .heros { position: relative; display: grid; place-items: center; min-height: clamp(13rem, 32vw, 21rem); padding: 2.5rem 1rem; box-sizing: border-box; overflow: hidden; text-align: center; color: #fff;
@@ -80,6 +82,9 @@ export interface Etape {
             }
           </ol>
         </nav>
+        @if (!compact()) {
+          <app-bouton-partager class="sur-sombre" [contenu]="partage()" libelle="Partager la boutique : image et lien" />
+        }
       </div>
     </header>
   `,
@@ -90,6 +95,12 @@ export class HerosBoutique {
   readonly compact = input(false);
   protected readonly activite = computed(() => libelleActivite(this.commerce().activite));
   protected readonly adresse = computed(() => lieu(this.commerce()));
+  protected readonly partage = computed<ContenuPartage>(() => ({
+    photo: this.commerce().couverture,
+    titre: this.commerce().nom,
+    ligne: this.adresse() ?? 'Boutique sur Walima',
+    lien: `${location.origin}/c/${this.commerce().id}`,
+  }));
   /** 5 étoiles, pleines jusqu'à la note arrondie. */
   protected readonly etoiles = computed(() => [1, 2, 3, 4, 5].map((i) => i <= Math.round(this.commerce().note)));
 }

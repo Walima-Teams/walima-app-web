@@ -40,6 +40,31 @@ describe('CommandeStore', () => {
     expect(store.nombre()).toBe(0);
   });
 
+  it('35.4 : deux tailles = deux lignes, variante envoyée ; variante refusée ôtée seule', async () => {
+    const { store, http } = monter();
+    const robe = { id: 'p9', nom: 'Robe', photo: null };
+    store.ajouter({ ...robe, prix: 108000, varianteId: 'v38', variante: 'Taille 38 · Rouge' }, 2);
+    store.ajouter({ ...robe, prix: 90000, varianteId: 'v40', variante: 'Taille 40 · Rouge' });
+    expect(store.quantite('p9', 'v38')).toBe(2);
+    expect(store.quantite('p9', 'v40')).toBe(1);
+    expect(store.quantite('p9')).toBe(0);
+    expect(store.total()).toBe(9000 + 216000 + 90000);
+    store.enlever('p9', 'v38');
+    expect(store.quantite('p9', 'v38')).toBe(1);
+
+    const p = store.commander('Awa', '622000000');
+    const req = http.expectOne(URL);
+    expect(req.request.body.lignes).toEqual([
+      { produitId: 'p1', quantite: 2 },
+      { produitId: 'p2', quantite: 1 },
+      { produitId: 'p9', quantite: 1, varianteId: 'v38' },
+      { produitId: 'p9', quantite: 1, varianteId: 'v40' },
+    ]);
+    req.flush({ code: 'PRODUIT_INDISPONIBLE', produits: ['v40'], message: 'x' }, { status: 400, statusText: 'Bad Request' });
+    expect(await p).toBeNull();
+    expect(store.lignes().map((l) => l.varianteId ?? l.produitId)).toEqual(['p1', 'p2', 'v38']);
+  });
+
   it('envoi perdu puis réessai : même clé (un seul débit)', async () => {
     const { store, http } = monter();
     const p1 = store.commander('Awa', '622000000');

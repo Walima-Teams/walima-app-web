@@ -82,8 +82,8 @@ const LIBELLES_SUIVI: Record<SuiviLivraison, string> = {
               }
             </div>
             <ul>
-              @for (l of c.lignes; track l.produitId) {
-                <li><span>{{ l.quantite }} × {{ l.nom }}</span><span>{{ l.prix * l.quantite | number: '1.0-0' }} GNF</span></li>
+              @for (l of c.lignes; track $index) {
+                <li><span>{{ l.quantite }} × {{ l.nom }}@if (l.variante) { ({{ l.variante }})}</span><span>{{ l.prix * l.quantite | number: '1.0-0' }} GNF</span></li>
               }
               @if (c.mode === 'livraison') {
                 <li><span>Livraison ({{ c.zoneLivraison }})</span><span>{{ c.fraisLivraison ? (c.fraisLivraison | number: '1.0-0') + ' GNF' : 'offerte' }}</span></li>

@@ -2,7 +2,7 @@ import { DecimalPipe } from '@angular/common';
 import { Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { montantEnLettres } from '../../../shared/montant-en-lettres';
-import { CommandeStore, QUANTITE_MAX } from '../../commande-publique/application/commande.store';
+import { CommandeStore, QUANTITE_MAX, cleLigne } from '../../commande-publique/application/commande.store';
 import { ModeCommande } from '../../commande-publique/data-access/commande.api';
 import { ZoneLivraison } from '../data-access/catalogue.api';
 
@@ -44,6 +44,7 @@ import { ZoneLivraison } from '../data-access/catalogue.api';
     .livraison { margin-bottom: 1rem; }
     textarea.wl-saisie { resize: vertical; }
     .sous-total { margin: 0 0 .25rem; color: var(--wl-discret); }
+    .variante { display: block; font-size: .8125rem; color: var(--wl-texte-doux); }
   `,
   template: `
     @if (panier.nombre()) {
@@ -64,7 +65,7 @@ import { ZoneLivraison } from '../data-access/catalogue.api';
       <div class="corps">
       @if (panier.nombre()) {
         <ul>
-          @for (l of panier.lignes(); track l.produitId) {
+          @for (l of panier.lignes(); track cleLigne(l)) {
             <li>
               <span class="vignette" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>
@@ -73,11 +74,11 @@ import { ZoneLivraison } from '../data-access/catalogue.api';
                   <img [src]="photo" alt="" (error)="$any($event.target).hidden = true" />
                 }
               </span>
-              <span>{{ l.nom }} — {{ l.prix | number: '1.0-0' }} GNF</span>
+              <span>{{ l.nom }}@if (l.variante) {<small class="variante">{{ l.variante }}</small>} — {{ l.prix | number: '1.0-0' }} GNF</span>
               <div class="quantite">
-                <button type="button" class="wl-btn wl-btn-vide" (click)="panier.enlever(l.produitId)" [attr.aria-label]="'Enlever un ' + l.nom">−</button>
+                <button type="button" class="wl-btn wl-btn-vide" (click)="panier.enlever(l.produitId, l.varianteId)" [attr.aria-label]="'Enlever un ' + l.nom">−</button>
                 <output [attr.aria-label]="'Quantité de ' + l.nom">{{ l.quantite }}</output>
-                <button type="button" class="wl-btn" (click)="panier.ajouter({ id: l.produitId, nom: l.nom, prix: l.prix, photo: l.photo })" [disabled]="l.quantite >= max" [attr.aria-label]="'Ajouter un ' + l.nom">+</button>
+                <button type="button" class="wl-btn" (click)="panier.ajouter({ id: l.produitId, nom: l.nom, prix: l.prix, photo: l.photo, varianteId: l.varianteId, variante: l.variante })" [disabled]="l.quantite >= max" [attr.aria-label]="'Ajouter un ' + l.nom">+</button>
               </div>
             </li>
           }
@@ -187,6 +188,7 @@ export class PanierPublic {
   protected readonly frais = computed(() => Number(this.zoneChoisie()?.prix ?? 0));
   protected readonly total = computed(() => this.panier.total() + this.frais());
   protected readonly max = QUANTITE_MAX;
+  protected readonly cleLigne = cleLigne;
   private readonly router = inject(Router);
   /** 28.23 : tiroir modal (`showModal`) : le reste de la page devient inerte, Échap le ferme, le focus revient au bouton. */
   private readonly tiroir = viewChild.required<ElementRef<HTMLDialogElement>>('tiroir');

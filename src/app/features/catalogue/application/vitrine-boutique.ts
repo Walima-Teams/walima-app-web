@@ -1,4 +1,4 @@
-import { CataloguePublic, ProduitPublic, Remise } from '../data-access/catalogue.api';
+import { CataloguePublic, CouleurPublique, ProduitPublic, Remise, VariantePublique } from '../data-access/catalogue.api';
 
 /** Logique de la page publique (28.21c), sans Angular : filtres, tri, pages, pastilles. */
 
@@ -28,18 +28,58 @@ export function estNouveau(creeLe: string, maintenant = Date.now()): boolean {
   return Number.isFinite(t) && maintenant - t < JOURS_NOUVEAU * 86_400_000;
 }
 
-/** Filtres et tris sur le prix payé (remisé), celui affiché en grand. */
 /** Libellé court de la remise : « -15 % » ou « -500 GNF ». */
 export function libelleRemise(r: Remise): string {
   return r.type === 'pourcentage' ? `-${r.valeur} %` : `-${r.valeur.toLocaleString('fr-FR').replace(/[  ]/g, ' ')} GNF`;
+}
+
+/**
+ * Prix affiché en grand (cartes, filtres, tris) : le prix payé (remisé), ou
+ * pour un produit à variantes le plus petit disponible (« à partir de », 35.3).
+ */
+export function prixAffiche(p: { prixRemise: number; aPartirDe?: number }): number {
+  return p.aPartirDe ?? p.prixRemise;
+}
+
+/** 35.3 : un produit à tailles ou couleurs se choisit sur sa fiche. */
+export function aDesVariantes(p: ProduitPublic): boolean {
+  return !!(p.tailles?.length || p.couleurs?.length);
+}
+
+/** La combinaison d'une taille et d'une couleur (null = le produit n'a pas cet axe). */
+export function varianteDe(p: ProduitPublic, tailleId: string | null, couleurId: string | null): VariantePublique | null {
+  return p.variantes?.find((v) => v.tailleId === tailleId && v.couleurId === couleurId) ?? null;
+}
+
+/** Les couleurs proposées à l'acheteur : les désactivées sont gardées par le marchand, pas montrées. */
+export function couleursVisibles(p: ProduitPublic): CouleurPublique[] {
+  return (p.couleurs ?? []).filter((c) => c.active);
+}
+
+/** US-13 : la première couleur qui a une combinaison disponible, sinon la première montrée. */
+export function couleurDeDepart(p: ProduitPublic): string | null {
+  const visibles = couleursVisibles(p);
+  return (visibles.find((c) => p.variantes?.some((v) => v.couleurId === c.id && v.disponible)) ?? visibles[0])?.id ?? null;
+}
+
+/** US-15 : une taille se choisit si sa combinaison avec la couleur est disponible. */
+export function tailleChoisissable(p: ProduitPublic, tailleId: string, couleurId: string | null): boolean {
+  return !!varianteDe(p, tailleId, couleurId)?.disponible;
+}
+
+/** Libellé de la combinaison, comme le serveur le fige sur la commande : « Taille 38 · Rouge ». */
+export function libelleVariante(p: ProduitPublic, v: VariantePublique): string {
+  const t = p.tailles?.find((x) => x.id === v.tailleId);
+  const c = p.couleurs?.find((x) => x.id === v.couleurId);
+  return [t && `Taille ${t.nom}`, c?.nom].filter(Boolean).join(' · ');
 }
 
 export function filtrer(produits: ProduitPublic[], f: Filtres): ProduitPublic[] {
   return produits.filter(
     (p) =>
       (f.categorieId === null || p.categorieId === f.categorieId) &&
-      (f.prixMin === null || p.prixRemise >= f.prixMin) &&
-      (f.prixMax === null || p.prixRemise <= f.prixMax),
+      (f.prixMin === null || prixAffiche(p) >= f.prixMin) &&
+      (f.prixMax === null || prixAffiche(p) <= f.prixMax),
   );
 }
 
@@ -47,9 +87,9 @@ export function trier(produits: ProduitPublic[], tri: Tri): ProduitPublic[] {
   const copie = [...produits];
   switch (tri) {
     case 'prix-croissant':
-      return copie.sort((a, b) => a.prixRemise - b.prixRemise);
+      return copie.sort((a, b) => prixAffiche(a) - prixAffiche(b));
     case 'prix-decroissant':
-      return copie.sort((a, b) => b.prixRemise - a.prixRemise);
+      return copie.sort((a, b) => prixAffiche(b) - prixAffiche(a));
     case 'nom':
       return copie.sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base' }));
     default:

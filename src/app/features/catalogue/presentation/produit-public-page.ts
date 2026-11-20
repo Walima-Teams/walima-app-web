@@ -7,7 +7,21 @@ import { montantEnLettres } from '../../../shared/montant-en-lettres';
 import { libelleActivite } from '../../commerce/data-access/activites';
 import { CommandeStore, QUANTITE_MAX } from '../../commande-publique/application/commande.store';
 import { CatalogueStore } from '../application/catalogue.store';
-import { libelleRemise, lieu, similaires } from '../application/vitrine-boutique';
+import {
+  aDesVariantes,
+  couleurDeDepart,
+  couleursVisibles,
+  libelleRemise,
+  libelleVariante,
+  lieu,
+  prixAffiche,
+  similaires,
+  tailleChoisissable,
+  varianteDe,
+} from '../application/vitrine-boutique';
+import { ContenuPartage, gnf } from '../application/partage';
+import { CouleurPublique, VariantePublique } from '../data-access/catalogue.api';
+import { BoutonPartager } from './bouton-partager';
 import { CarteProduitPublic } from './carte-produit-public';
 import { Etape, HerosBoutique } from './heros-boutique';
 import { PanierPublic } from './panier-public';
@@ -15,7 +29,7 @@ import { PanierPublic } from './panier-public';
 /** Fiche d'un produit du lien partagé (28.21c) : galerie, quantité, panier de 28.15, partage, similaires. */
 @Component({
   selector: 'app-produit-public-page',
-  imports: [DecimalPipe, RouterLink, CarteProduitPublic, HerosBoutique, PanierPublic],
+  imports: [DecimalPipe, RouterLink, BoutonPartager, CarteProduitPublic, HerosBoutique, PanierPublic],
   styles: `
     :host { display: block; min-height: 100vh; background: var(--wl-fond); }
     .cadre { width: min(100% - 2rem, 72rem); margin: 2rem auto 3rem; display: grid; gap: 1.5rem; }
@@ -42,6 +56,19 @@ import { PanierPublic } from './panier-public';
     .lettres { margin: -.5rem 0 0; font-size: .85rem; color: var(--wl-discret); overflow-wrap: anywhere; }
     .avant { margin-left: .5rem; font-size: 1rem; font-weight: 400; color: var(--wl-discret); }
     .remise { margin-left: .5rem; padding: .15rem .5rem; font-size: .75rem; color: var(--wl-nuit); background: var(--wl-or); border-radius: .3rem; vertical-align: middle; }
+    .depuis { font-size: .9rem; font-weight: 400; color: var(--wl-texte-doux); }
+    .axe { display: grid; gap: .5rem; }
+    .axe-titre { margin: 0; font-size: .875rem; color: var(--wl-texte-doux); }
+    .axe-titre strong { color: var(--wl-nuit); }
+    .pastilles, .tailles { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .pastille-couleur { width: 2.75rem; height: 2.75rem; padding: 0; border: 1px solid var(--wl-bordure); border-radius: 50%; box-shadow: inset 0 0 0 3px #fff; cursor: pointer; }
+    .pastille-couleur.imprime { background-color: var(--wl-fond); background-size: 400%; background-position: center; }
+    .pastille-couleur[aria-pressed='true'] { outline: 2px solid var(--wl-bleu); outline-offset: 2px; }
+    .taille { min-width: 2.75rem; min-height: 2.75rem; padding: 0 .8rem; font: inherit; font-weight: 600; color: var(--wl-nuit); background: var(--wl-surface); border: 1px solid var(--wl-bordure); border-radius: .5rem; cursor: pointer; }
+    .taille[aria-pressed='true'] { color: #fff; background: var(--wl-bleu); border-color: var(--wl-bleu); }
+    .taille:disabled { color: var(--wl-discret); background: var(--wl-fond); text-decoration: line-through; cursor: not-allowed; opacity: .7; }
+    .pastille-couleur:focus-visible, .taille:focus-visible { outline: 0; box-shadow: var(--wl-focus); }
+    .manque { margin: 0; font-size: .875rem; font-weight: 600; color: var(--wl-danger); }
     .epuise { margin: 0; padding: .6rem .8rem; font-weight: 600; color: var(--wl-danger); background: var(--wl-danger-fond); border-radius: .5rem; }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .resume { margin: 0; color: var(--wl-texte-doux); line-height: 1.65; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
@@ -84,26 +111,26 @@ import { PanierPublic } from './panier-public';
                 <div class="vue" tabindex="0" role="group" aria-roledescription="galerie" [attr.aria-label]="'Photos de ' + p.nom"
                   (keydown.arrowleft)="voir(index() - 1)" (keydown.arrowright)="voir(index() + 1)"
                   (pointerdown)="debut($event)" (pointerup)="fin($event)" (pointercancel)="departX = null">
-                  @if (p.photos[index()]; as photo) {
-                    <img [src]="photo" [alt]="p.nom + ', photo ' + (index() + 1) + ' sur ' + p.photos.length" draggable="false" />
+                  @if (photos()[index()]; as photo) {
+                    <img [src]="photo" [alt]="p.nom + ', photo ' + (index() + 1) + ' sur ' + photos().length" draggable="false" />
                   } @else {
                     <span class="vide" aria-hidden="true">
                       <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>
                     </span>
                   }
-                  @if (p.photos.length > 1) {
+                  @if (photos().length > 1) {
                     <button type="button" class="fleche g" (click)="voir(index() - 1)" aria-label="Photo précédente">
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
                     </button>
                     <button type="button" class="fleche d" (click)="voir(index() + 1)" aria-label="Photo suivante">
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
                     </button>
-                    <span class="position" aria-live="polite">{{ index() + 1 }} / {{ p.photos.length }}</span>
+                    <span class="position" aria-live="polite">{{ index() + 1 }} / {{ photos().length }}</span>
                   }
                 </div>
-                @if (p.photos.length > 1) {
+                @if (photos().length > 1) {
                   <ul class="vignettes">
-                    @for (photo of p.photos; track $index) {
+                    @for (photo of photos(); track $index) {
                       <li><button type="button" (click)="voir($index)" [attr.aria-current]="$index === index()" [attr.aria-label]="'Voir la photo ' + ($index + 1)"><img [src]="photo" alt="" loading="lazy" /></button></li>
                     }
                   </ul>
@@ -115,16 +142,52 @@ import { PanierPublic } from './panier-public';
                   <p class="categorie"><a [routerLink]="['/c', c.commerce.id]" [queryParams]="{ categorie: k.id }">{{ k.nom }}</a></p>
                 }
                 <h2 id="nom-produit">{{ p.nom }}</h2>
-                <p class="prix">
-                  {{ p.prixRemise | number: '1.0-0' }} GNF
-                  @if (p.remise; as r) {
-                    <s class="avant"><span class="sr">au lieu de </span>{{ p.prix | number: '1.0-0' }} GNF</s>
-                    <span class="remise">{{ libelleRemise(r) }}</span>
+                <p class="prix" aria-live="polite">
+                  @if (prix(); as x) {
+                    @if (x.depuis) { <span class="depuis">À partir de</span> }
+                    {{ x.paye | number: '1.0-0' }} GNF
+                    @if (p.remise && !x.depuis) {
+                      <s class="avant"><span class="sr">au lieu de </span>{{ x.catalogue | number: '1.0-0' }} GNF</s>
+                    }
+                    @if (p.remise; as r) {
+                      <span class="remise">{{ libelleRemise(r) }}</span>
+                    }
                   }
                 </p>
-                <p class="lettres">{{ lettres(p.prixRemise) }}</p>
+                <p class="lettres">{{ lettres(prix().paye) }}</p>
                 @if (p.enRupture) {
                   <p class="epuise" role="status">Épuisé : ce produit n'est plus disponible pour le moment.</p>
+                }
+                @if (couleurs().length) {
+                  <div class="axe" role="group" aria-labelledby="titre-couleur">
+                    <p class="axe-titre" id="titre-couleur">Couleur : <strong>{{ couleur()?.nom }}</strong></p>
+                    <div class="pastilles">
+                      @for (k of couleurs(); track k.id) {
+                        <button type="button" class="pastille-couleur" [class.imprime]="!k.teinte"
+                          [style.background-color]="k.teinte" [style.background-image]="k.teinte ? null : apercu(k)"
+                          [attr.aria-pressed]="k.id === couleurId()" [attr.aria-label]="k.nom" [title]="k.nom"
+                          (click)="choisirCouleur(k.id)"></button>
+                      }
+                    </div>
+                  </div>
+                }
+                @if (p.tailles?.length) {
+                  <div class="axe" role="group" aria-labelledby="titre-taille" [attr.aria-describedby]="manque() ? 'manque-taille' : null">
+                    <p class="axe-titre" id="titre-taille">Taille @if (taille(); as t) { : <strong>{{ t.nom }}</strong> }</p>
+                    <div class="tailles">
+                      @for (t of p.tailles; track t.id) {
+                        @let libre = choisissable(t.id);
+                        <button type="button" class="taille" [disabled]="!libre" [attr.aria-pressed]="t.id === tailleId()"
+                          [attr.aria-label]="libre ? 'Taille ' + t.nom : 'Taille ' + t.nom + ', épuisée'" (click)="choisirTaille(t.id)">{{ t.nom }}</button>
+                      }
+                    </div>
+                    @if (manque()) {
+                      <p class="manque" id="manque-taille" role="alert">Choisis une taille</p>
+                    }
+                  </div>
+                }
+                @if (couleurEpuisee()) {
+                  <p class="epuise" role="status">Plus disponible dans cette couleur : choisissez-en une autre.</p>
                 }
                 @if (p.description) {
                   <p class="resume">{{ p.description }}</p>
@@ -135,14 +198,15 @@ import { PanierPublic } from './panier-public';
                     <output aria-live="polite" [attr.aria-label]="'Quantité : ' + quantite()">{{ quantite() }}</output>
                     <button type="button" (click)="quantite.set(quantite() + 1)" [disabled]="quantite() >= reste()" aria-label="Une de plus">+</button>
                   </div>
-                  <button type="button" class="wl-btn" (click)="ajouter()" [disabled]="p.enRupture || reste() < 1">Ajouter au panier</button>
-                  <button type="button" class="wl-btn wl-btn-or" (click)="acheter()" [disabled]="p.enRupture || (reste() < 1 && !panier.quantite(p.id))">Acheter maintenant</button>
+                  <button type="button" class="wl-btn" (click)="ajouter()" [disabled]="bloque() || reste() < 1">Ajouter au panier</button>
+                  <button type="button" class="wl-btn wl-btn-or" (click)="acheter()" [disabled]="bloque() || (reste() < 1 && !dansLePanier())">Acheter maintenant</button>
                 </div>
-                @if (panier.quantite(p.id); as n) {
+                @if (dansLePanier(); as n) {
                   <p class="dans" aria-live="polite">{{ n }} dans votre panier</p>
                 }
                 <div class="partage">
-                  <span>Partager :</span>
+                  <app-bouton-partager [contenu]="partage()" libelle="Partager ce produit : image et lien" />
+                  <span>ou :</span>
                   <a class="whatsapp" [href]="lienWhatsapp()" target="_blank" rel="noopener">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z"/></svg>
                     WhatsApp
@@ -243,8 +307,65 @@ export class ProduitPublicPage {
   protected readonly quantite = signal(1);
   protected readonly onglet = signal<'desc' | 'infos'>('desc');
   protected readonly copie = signal(false);
+
+  // 35.3 : la couleur et la taille choisies (null = le produit n'a pas cet axe, ou rien de choisi).
+  protected readonly couleurId = signal<string | null>(null);
+  protected readonly tailleId = signal<string | null>(null);
+  /** US-16 : « Ajouter » touché sans taille. */
+  protected readonly manque = signal(false);
+  private readonly produitId = computed(() => this.produit()?.id ?? null);
+  protected readonly variantes = computed(() => {
+    const p = this.produit();
+    return !!p && aDesVariantes(p);
+  });
+  protected readonly couleurs = computed(() => {
+    const p = this.produit();
+    return p ? couleursVisibles(p) : [];
+  });
+  protected readonly couleur = computed(() => this.couleurs().find((c) => c.id === this.couleurId()) ?? null);
+  protected readonly taille = computed(() => this.produit()?.tailles?.find((t) => t.id === this.tailleId()) ?? null);
+  /** La combinaison choisie et disponible ; null tant qu'une taille manque. */
+  protected readonly choisie = computed<VariantePublique | null>(() => {
+    const p = this.produit();
+    if (!p || !this.variantes() || (p.tailles?.length && !this.tailleId())) return null;
+    const v = varianteDe(p, this.tailleId(), this.couleurId());
+    return v?.disponible ? v : null;
+  });
+  /** US-14 : les photos de la couleur choisie, sinon celles du produit. */
+  protected readonly photos = computed(() => {
+    const k = this.couleur();
+    return k?.photos.length ? k.photos : (this.produit()?.photos ?? []);
+  });
+  /** US-17 : prix de la variante choisie, sinon « à partir de » pour un produit à variantes. */
+  protected readonly prix = computed(() => {
+    const p = this.produit();
+    const v = this.choisie();
+    if (v) return { paye: v.prixRemise, catalogue: v.prix, depuis: false };
+    if (p && this.variantes()) return { paye: prixAffiche(p), catalogue: prixAffiche(p), depuis: true };
+    return { paye: p?.prixRemise ?? 0, catalogue: p?.prix ?? 0, depuis: false };
+  });
+  /** Aucune taille (ou la couleur seule) disponible dans la couleur choisie. */
+  protected readonly couleurEpuisee = computed(() => {
+    const p = this.produit();
+    if (!p || p.enRupture || !this.couleurId()) return false;
+    return !(p.variantes ?? []).some((v) => v.couleurId === this.couleurId() && v.disponible);
+  });
+  /** Achat impossible : tout est épuisé, ou la couleur choisie l'est. */
+  protected readonly bloque = computed(() => !!this.produit()?.enRupture || this.couleurEpuisee());
+  protected readonly dansLePanier = computed(() => this.panier.quantite(this.params().produitId, this.choisie()?.id));
+  protected readonly partage = computed<ContenuPartage>(() => {
+    const p = this.produit();
+    const x = this.prix();
+    return {
+      photo: this.photos()[this.index()] ?? this.photos()[0] ?? null,
+      titre: p?.nom ?? '',
+      ligne: x.depuis ? `À partir de ${gnf(x.paye)}` : gnf(x.paye),
+      lien: `${location.origin}/c/${this.params().merchantId}/p/${this.params().produitId}`,
+    };
+  });
+
   /** Ce qu'on peut encore ajouter sans dépasser la limite du serveur. */
-  protected readonly reste = computed(() => QUANTITE_MAX - this.panier.quantite(this.params().produitId));
+  protected readonly reste = computed(() => QUANTITE_MAX - this.dansLePanier());
   protected readonly lienWhatsapp = computed(
     () => `https://wa.me/?text=${encodeURIComponent(`${this.produit()?.nom ?? ''} : ${location.href}`)}`,
   );
@@ -264,11 +385,48 @@ export class ProduitPublicPage {
         if (produitId) scrollTo({ top: 0 });
       });
     });
+    // US-13 : un autre produit (ou le catalogue arrivé) s'ouvre sur la première couleur disponible, sans taille.
+    // Lu sur l'id seul : relire le catalogue (zones de livraison…) ne défait pas le choix.
+    effect(() => {
+      this.produitId();
+      untracked(() => {
+        const p = this.produit();
+        this.couleurId.set(p ? couleurDeDepart(p) : null);
+        this.tailleId.set(null);
+        this.manque.set(false);
+        this.index.set(0);
+      });
+    });
   }
 
   protected voir(i: number): void {
-    const n = this.produit()?.photos.length ?? 0;
+    const n = this.photos().length;
     if (n) this.index.set((i + n) % n);
+  }
+
+  /** US-14 : la photo suit la couleur ; une taille épuisée dans la nouvelle couleur est lâchée. */
+  protected choisirCouleur(id: string): void {
+    const p = this.produit();
+    this.couleurId.set(id);
+    this.index.set(0);
+    const t = this.tailleId();
+    if (p && t && !tailleChoisissable(p, t, id)) this.tailleId.set(null);
+  }
+
+  protected choisirTaille(id: string): void {
+    this.tailleId.set(id);
+    this.manque.set(false);
+  }
+
+  protected choisissable(tailleId: string): boolean {
+    const p = this.produit();
+    return !!p && tailleChoisissable(p, tailleId, this.couleurId());
+  }
+
+  /** Un imprimé (sans teinte) se montre par un bout de sa photo. */
+  protected apercu(k: CouleurPublique): string | null {
+    const photo = k.photos[0] ?? this.produit()?.photos[0];
+    return photo ? `url("${photo.replace(/"/g, '%22')}")` : null;
   }
 
   protected debut(e: PointerEvent): void {
@@ -285,16 +443,30 @@ export class ProduitPublicPage {
 
   protected ajouter(): boolean {
     const p = this.produit();
-    if (!p || p.enRupture || this.reste() < 1) return false;
-    this.panier.ajouter({ id: p.id, nom: p.nom, prix: p.prixRemise, photo: p.photos[0] }, Math.min(this.quantite(), this.reste()));
+    if (!p || this.bloque() || this.reste() < 1) return false;
+    const combien = Math.min(this.quantite(), this.reste());
+    if (this.variantes()) {
+      const v = this.choisie();
+      if (!v) {
+        // US-16 : le message se lit près des cases, le focus y va.
+        this.manque.set(true);
+        document.querySelector<HTMLButtonElement>('.tailles button:not(:disabled)')?.focus();
+        return false;
+      }
+      this.panier.ajouter(
+        { id: p.id, nom: p.nom, prix: v.prixRemise, photo: this.photos()[0] ?? null, varianteId: v.id, variante: libelleVariante(p, v) },
+        combien,
+      );
+    } else {
+      this.panier.ajouter({ id: p.id, nom: p.nom, prix: p.prixRemise, photo: p.photos[0] }, combien);
+    }
     this.quantite.set(1);
     return true;
   }
 
   /** Met au panier (sauf s'il y est déjà au maximum) puis amène au formulaire de commande. */
   protected acheter(): void {
-    this.ajouter();
-    this.panierPublic()?.montrer();
+    if (this.ajouter() || this.dansLePanier()) this.panierPublic()?.montrer();
   }
 
   protected readonly libelleRemise = libelleRemise;

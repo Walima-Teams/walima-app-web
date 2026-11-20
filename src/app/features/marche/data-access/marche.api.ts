@@ -21,6 +21,8 @@ export interface ProduitTrouve {
   prix: number;
   remise: Remise | null;
   prixRemise: number;
+  /** 35.1 : présent seulement pour un produit à variantes (à choisir sur sa fiche). */
+  aPartirDe?: number;
   enRupture: boolean;
   photo: string | null;
   commerce: CommerceMarche;

@@ -3,7 +3,7 @@ import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { montantEnLettres } from '../../../shared/montant-en-lettres';
 import { QUANTITE_MAX } from '../../commande-publique/application/commande.store';
-import { libelleRemise } from '../../catalogue/application/vitrine-boutique';
+import { libelleRemise, prixAffiche } from '../../catalogue/application/vitrine-boutique';
 import { MarcheStore } from '../application/marche.store';
 import { PanierMarche } from './panier-marche';
 
@@ -34,6 +34,8 @@ import { PanierMarche } from './panier-marche';
     h2 { margin: 0; font-size: .875rem; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; line-height: 1.3; color: var(--wl-nuit); overflow-wrap: anywhere; }
     .prix { margin: 0; font-weight: 700; color: var(--wl-bleu); }
     .avant { margin-left: .35rem; font-size: .8125rem; font-weight: 400; color: var(--wl-discret); }
+    .depuis { font-size: .8125rem; font-weight: 400; color: var(--wl-texte-doux); }
+    .action a.wl-btn { text-decoration: none; text-align: center; }
     .lettres { margin: 0; font-size: .75rem; color: var(--wl-discret); overflow-wrap: anywhere; }
     .chez { margin: .2rem 0 0; font-size: .8125rem; color: var(--wl-texte-doux); overflow-wrap: anywhere; }
     .chez strong { color: var(--wl-nuit); }
@@ -88,16 +90,23 @@ import { PanierMarche } from './panier-marche';
                   <div class="corps">
                     <h2>{{ p.nom }}</h2>
                     <p class="prix">
-                      {{ p.prixRemise | number: '1.0-0' }} GNF
-                      @if (p.remise) {
-                        <s class="avant"><span class="sr">au lieu de </span>{{ p.prix | number: '1.0-0' }} GNF</s>
+                      @if (p.aPartirDe != null) {
+                        <span class="depuis">à partir de</span> {{ p.aPartirDe | number: '1.0-0' }} GNF
+                      } @else {
+                        {{ p.prixRemise | number: '1.0-0' }} GNF
+                        @if (p.remise) {
+                          <s class="avant"><span class="sr">au lieu de </span>{{ p.prix | number: '1.0-0' }} GNF</s>
+                        }
                       }
                     </p>
-                    <p class="lettres">{{ lettres(p.prixRemise) }}</p>
+                    <p class="lettres">{{ lettres(prixAffiche(p)) }}</p>
                     <p class="chez">Chez <strong>{{ p.commerce.nom }}</strong>@if (p.commerce.quartier || p.commerce.commune) {, {{ p.commerce.quartier || p.commerce.commune }}}</p>
                     <div class="action">
                       @if (p.enRupture) {
                         <button type="button" class="wl-btn" disabled>Épuisé</button>
+                      } @else if (p.aPartirDe != null) {
+                        <!-- 35.3 : un produit à variantes se choisit sur sa fiche, dans sa boutique. -->
+                        <a class="wl-btn" [routerLink]="['/c', p.commerce.id, 'p', p.id]" [attr.aria-label]="'Choisir la taille ou la couleur de ' + p.nom + ' chez ' + p.commerce.nom">Choisir</a>
                       } @else {
                         <button type="button" class="wl-btn" (click)="store.ajouter(p)" [disabled]="store.quantite(p.id) >= max" [attr.aria-label]="'Ajouter ' + p.nom + ' de ' + p.commerce.nom + ' au panier'">Ajouter au panier</button>
                       }
@@ -131,6 +140,7 @@ export class MarchePage {
   protected readonly store = inject(MarcheStore);
   protected readonly max = QUANTITE_MAX;
   protected readonly libelleRemise = libelleRemise;
+  protected readonly prixAffiche = prixAffiche;
 
   protected chercher(e: Event): void {
     e.preventDefault();

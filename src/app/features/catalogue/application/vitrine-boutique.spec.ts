@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { CataloguePublic, ProduitPublic } from '../data-access/catalogue.api';
 import {
+  couleurDeDepart,
   estNouveau,
   filtrer,
+  libelleVariante,
+  prixAffiche,
+  tailleChoisissable,
+  varianteDe,
   libelleRemise,
   lieu,
   lirePrix,
@@ -88,5 +93,38 @@ describe('vitrine de la boutique (28.21c)', () => {
     expect(similaires(tous, savon)).toEqual([]);
     expect(lieu(c.commerce)).toBe('Marché Madina, Matam');
     expect(lieu({ ...c.commerce, marche: null, commune: null })).toBeNull();
+  });
+
+  it('35.3 : couleur de départ disponible, tailles épuisées, libellé, « à partir de »', () => {
+    const robe: ProduitPublic = {
+      ...p('r', 'Robe', 100000, null, '2026-01-01'),
+      aPartirDe: 90000,
+      tailles: [
+        { id: 't38', nom: '38', active: true },
+        { id: 't40', nom: '40', active: true },
+      ],
+      couleurs: [
+        { id: 'noir', nom: 'Noir', teinte: '#000000', active: false, photos: [] },
+        { id: 'rouge', nom: 'Rouge', teinte: '#c0392b', active: true, photos: [] },
+        { id: 'wax', nom: 'Wax', teinte: null, active: true, photos: ['https://img/wax.jpg'] },
+      ],
+      variantes: [
+        { id: 'a', tailleId: 't38', couleurId: 'rouge', prix: 100000, prixRemise: 100000, disponible: false },
+        { id: 'b', tailleId: 't40', couleurId: 'rouge', prix: 100000, prixRemise: 100000, disponible: false },
+        { id: 'c', tailleId: 't38', couleurId: 'wax', prix: 90000, prixRemise: 90000, disponible: true },
+        { id: 'd', tailleId: 't40', couleurId: 'wax', prix: 95000, prixRemise: 95000, disponible: false },
+      ],
+    };
+    // Rouge n'a plus rien : on ouvre sur Wax ; Noir (désactivé) n'est jamais proposé.
+    expect(couleurDeDepart(robe)).toBe('wax');
+    expect(tailleChoisissable(robe, 't38', 'wax')).toBe(true);
+    expect(tailleChoisissable(robe, 't40', 'wax')).toBe(false);
+    expect(varianteDe(robe, 't38', 'wax')?.prixRemise).toBe(90000);
+    expect(libelleVariante(robe, varianteDe(robe, 't38', 'wax')!)).toBe('Taille 38 · Wax');
+    expect(prixAffiche(robe)).toBe(90000);
+    // Filtre et tri sur le prix affiché (« à partir de »).
+    const pain = p('x', 'Pain', 95000, null, '2026-01-01');
+    expect(trier([pain, robe], 'prix-croissant').map((x) => x.id)).toEqual(['r', 'x']);
+    expect(filtrer([pain, robe], { categorieId: null, prixMin: null, prixMax: 92000 })).toEqual([robe]);
   });
 });

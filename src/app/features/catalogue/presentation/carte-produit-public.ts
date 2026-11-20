@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { montantEnLettres } from '../../../shared/montant-en-lettres';
 import { CommandeStore, QUANTITE_MAX } from '../../commande-publique/application/commande.store';
 import { ProduitPublic } from '../data-access/catalogue.api';
-import { estNouveau, libelleRemise } from '../application/vitrine-boutique';
+import { aDesVariantes, estNouveau, libelleRemise, prixAffiche } from '../application/vitrine-boutique';
 
 /** Carte d'un produit sur la page publique (grille ou liste) ; le nom et la photo ouvrent la fiche. */
 @Component({
@@ -27,6 +27,8 @@ import { estNouveau, libelleRemise } from '../application/vitrine-boutique';
     h3 a { color: var(--wl-nuit); text-decoration: none; }
     h3 a:hover, h3 a:focus-visible { color: var(--wl-bleu); text-decoration: underline; }
     .prix { margin: 0; font-weight: 700; color: var(--wl-bleu); }
+    .depuis { font-size: .8125rem; font-weight: 400; color: var(--wl-texte-doux); }
+    .action a.wl-btn { text-decoration: none; text-align: center; }
     .avant { margin-left: .35rem; font-size: .8125rem; font-weight: 400; color: var(--wl-discret); }
     .pastille.epuise { color: #fff; background: var(--wl-danger); }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -57,9 +59,13 @@ import { estNouveau, libelleRemise } from '../application/vitrine-boutique';
     <div class="corps">
       <h3><a [routerLink]="lien()">{{ produit().nom }}</a></h3>
       <p class="prix">
-        {{ produit().prixRemise | number: '1.0-0' }} GNF
-        @if (produit().remise; as r) {
-          <s class="avant"><span class="sr">au lieu de </span>{{ produit().prix | number: '1.0-0' }} GNF</s>
+        @if (variantes()) {
+          <span class="depuis">à partir de</span> {{ prix() | number: '1.0-0' }} GNF
+        } @else {
+          {{ produit().prixRemise | number: '1.0-0' }} GNF
+          @if (produit().remise; as r) {
+            <s class="avant"><span class="sr">au lieu de </span>{{ produit().prix | number: '1.0-0' }} GNF</s>
+          }
         }
       </p>
       <p class="lettres">{{ lettres() }}</p>
@@ -69,6 +75,9 @@ import { estNouveau, libelleRemise } from '../application/vitrine-boutique';
       <div class="action">
         @if (produit().enRupture) {
           <button type="button" class="wl-btn" disabled>Épuisé</button>
+        } @else if (variantes()) {
+          <!-- 35.3 : taille et couleur se choisissent sur la fiche. -->
+          <a class="wl-btn" [routerLink]="lien()" [attr.aria-label]="'Choisir la taille ou la couleur de ' + produit().nom">Choisir</a>
         } @else {
           <button type="button" class="wl-btn" (click)="panier.ajouter({ id: produit().id, nom: produit().nom, prix: produit().prixRemise, photo: produit().photos[0] })" [disabled]="panier.quantite(produit().id) >= max">
             Ajouter au panier
@@ -88,7 +97,9 @@ export class CarteProduitPublic {
   protected readonly panier = inject(CommandeStore);
   protected readonly max = QUANTITE_MAX;
   protected readonly nouveau = computed(() => estNouveau(this.produit().creeLe));
-  protected readonly lettres = computed(() => montantEnLettres(this.produit().prixRemise));
+  protected readonly variantes = computed(() => aDesVariantes(this.produit()));
+  protected readonly prix = computed(() => prixAffiche(this.produit()));
+  protected readonly lettres = computed(() => montantEnLettres(this.prix()));
   protected readonly libelleRemise = libelleRemise;
   protected readonly lien = computed(() => ['/c', this.merchantId(), 'p', this.produit().id]);
 }

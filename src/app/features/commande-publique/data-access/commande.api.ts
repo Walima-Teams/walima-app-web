@@ -10,6 +10,9 @@ export interface LigneCommande {
   nom: string;
   prix: number;
   quantite: number;
+  /** 35.4 : la combinaison choisie et son libellé figé (« Taille 38 · Rouge »). */
+  varianteId?: string;
+  variante?: string;
 }
 
 export type ModeCommande = 'retrait' | 'livraison';
@@ -57,7 +60,7 @@ export interface DemandeCommande extends ChoixLivraison {
   telephoneDestinataire?: string;
   nom: string;
   telephone: string;
-  lignes: { produitId: string; quantite: number }[];
+  lignes: { produitId: string; quantite: number; varianteId?: string }[];
   cleIdempotence: string;
 }
 
