@@ -1,13 +1,10 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
-import { InputTextModule } from 'primeng/inputtext';
 import { TagModule } from 'primeng/tag';
-import { montantEnLettres } from '../../../shared/montant-en-lettres';
 import { toasterRetours } from '../../../shared/retours';
-import { ZoneLivraison } from '../../catalogue/data-access/catalogue.api';
 import { SuiviLivraison } from '../../commande-publique/data-access/commande.api';
-import { COMMUNES_CONAKRY, CommandesStore, PRIX_MAX, ZONES_MAX } from '../application/commandes.store';
+import { CommandesStore } from '../application/commandes.store';
 import { CommandeMarchand } from '../data-access/commandes.api';
 
 type Severite = 'success' | 'info' | 'warn' | 'secondary';
@@ -18,17 +15,11 @@ const SUIVIS: Record<SuiviLivraison, { texte: string; severite: Severite }> = {
   livree: { texte: 'Livrée', severite: 'success' },
 };
 
-/** 28.24c : réglages de livraison (zones et prix) et commandes payées de la boutique en ligne, avec leur suivi. */
+/** 28.24c : commandes payées de la boutique en ligne, avec leur suivi (la livraison se règle dans Mon commerce, 35.8). */
 @Component({
   selector: 'app-commandes-page',
-  imports: [DatePipe, DecimalPipe, ButtonModule, InputTextModule, TagModule],
+  imports: [DatePipe, DecimalPipe, ButtonModule, TagModule],
   styles: `
-    .cmd-zone { display: grid; grid-template-columns: minmax(0, 1fr) 11rem auto; gap: .75rem; align-items: start; }
-    .cmd-zone + .cmd-zone { margin-top: .75rem; }
-    .cmd-communes { display: flex; flex-wrap: wrap; gap: .5rem; }
-    .cmd-coche { display: flex; gap: .6rem; align-items: center; font-weight: 600; cursor: pointer; }
-    .cmd-coche input { width: 1.25rem; height: 1.25rem; accent-color: var(--wl-bleu); }
-    .cmd-retirer { margin-top: 1.6rem; }
     .cmd-adresse { min-width: 14rem; max-width: 22rem; white-space: normal; overflow-wrap: anywhere; }
     .cmd-produits { margin: 0; padding-left: 1rem; }
     .cmd-suivi { white-space: nowrap; }
@@ -46,71 +37,13 @@ const SUIVIS: Record<SuiviLivraison, { texte: string; severite: Severite }> = {
       .cmd-mobile { display: inline; }
       .cmd-suivi { white-space: normal; }
     }
-    @media (max-width: 40rem) {
-      .cmd-zone { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
-      .cmd-zone + .cmd-zone { padding-top: .75rem; border-top: 1px solid var(--wl-bordure); }
-      .cmd-retirer { margin-top: 0; justify-self: start; }
-    }
   `,
   template: `
     <div class="wl-page">
       <header>
         <h1 class="wl-page-titre">Commandes</h1>
-        <p class="wl-page-sous">Les commandes payées sur votre boutique en ligne, et la livraison que vous proposez.</p>
+        <p class="wl-page-sous">Les commandes payées sur votre boutique en ligne. Votre livraison se règle dans Mon commerce.</p>
       </header>
-
-      <section class="wl-carte" aria-labelledby="titre-livraison">
-        <h2 class="wl-carte-titre" id="titre-livraison">Livraison</h2>
-        @if (!store.livraison()) {
-          <p class="wl-doux" role="status">{{ store.occupe() ? 'Chargement…' : 'La livraison n’a pas pu être lue : rechargez la page.' }}</p>
-        } @else {
-        <form class="wl-formulaire" (submit)="enregistrer($event)">
-          <label class="cmd-coche">
-            <input type="checkbox" name="active" [checked]="active()" (change)="active.set($any($event.target).checked)" />
-            Je livre mes clients
-          </label>
-          <p class="wl-aide">Sans livraison, vos clients passent chercher leur commande au commerce.</p>
-
-          @for (z of zones(); track $index; let i = $index) {
-            <div class="cmd-zone">
-              <label class="wl-champ">
-                <span class="wl-label">Zone</span>
-                <input pInputText [name]="'zone-' + i" maxlength="60" required [value]="z.nom" (input)="changer(i, { nom: $any($event.target).value })" />
-              </label>
-              <label class="wl-champ">
-                <span class="wl-label">Prix (GNF)</span>
-                <input pInputText [name]="'prix-' + i" type="number" inputmode="numeric" min="0" [max]="prixMax" step="1" required
-                       [value]="z.prix" (input)="changer(i, { prix: +$any($event.target).value })" />
-                <span class="wl-aide">{{ z.prix ? lettres(z.prix) : 'Livraison offerte' }}</span>
-              </label>
-              <button pButton type="button" severity="danger" [outlined]="true" size="small" label="Retirer"
-                      class="cmd-retirer" [attr.aria-label]="'Retirer la zone ' + (z.nom || (i + 1))" (click)="retirer(i)"></button>
-            </div>
-          } @empty {
-            <p class="wl-vide">Aucune zone pour l'instant.</p>
-          }
-
-          @if (zones().length < zonesMax) {
-            @if (communesLibres().length) {
-              <div>
-                <p class="wl-label">Communes de Conakry, en un clic</p>
-                <div class="cmd-communes">
-                  @for (c of communesLibres(); track c) {
-                    <button pButton type="button" size="small" severity="secondary" [outlined]="true" [label]="'Ajouter ' + c" (click)="ajouter(c)"></button>
-                  }
-                </div>
-              </div>
-            }
-            <div class="wl-actions">
-              <button pButton type="button" severity="secondary" [outlined]="true" label="Ajouter une autre zone" (click)="ajouter('')"></button>
-            </div>
-          }
-          <div class="wl-actions">
-            <button pButton type="submit" label="Enregistrer la livraison" [loading]="store.occupe()" [disabled]="store.occupe()"></button>
-          </div>
-        </form>
-        }
-      </section>
 
       <section class="wl-carte" aria-labelledby="titre-commandes">
         <h2 class="wl-carte-titre" id="titre-commandes">Commandes payées</h2>
@@ -190,56 +123,19 @@ const SUIVIS: Record<SuiviLivraison, { texte: string; severite: Severite }> = {
 })
 export class CommandesPage implements OnInit {
   protected readonly store = inject(CommandesStore);
-  protected readonly active = signal(false);
-  protected readonly zones = signal<ZoneLivraison[]>([]);
   protected readonly suivis = SUIVIS;
-  protected readonly zonesMax = ZONES_MAX;
-  protected readonly prixMax = PRIX_MAX;
-  /** Communes pas encore dans la liste (même nom à la casse près). */
-  protected readonly communesLibres = computed(() => {
-    const pris = new Set(this.zones().map((z) => z.nom.trim().toLocaleLowerCase('fr')));
-    return COMMUNES_CONAKRY.filter((c) => !pris.has(c.toLocaleLowerCase('fr')));
-  });
 
   constructor() {
     toasterRetours(this.store.erreur, this.store.info);
-    // La saisie repart de ce que le serveur a (au chargement et après chaque enregistrement).
-    effect(() => {
-      const l = this.store.livraison();
-      if (!l) return;
-      this.active.set(l.active);
-      this.zones.set(l.zones.map((z) => ({ nom: z.nom, prix: Number(z.prix) })));
-    });
   }
 
   ngOnInit(): void {
     void this.store.charger();
   }
 
-  protected ajouter(nom: string): void {
-    this.zones.update((zs) => [...zs, { nom, prix: 0 }]);
-  }
-
-  protected retirer(i: number): void {
-    this.zones.update((zs) => zs.filter((_, j) => j !== i));
-  }
-
-  protected changer(i: number, champ: Partial<ZoneLivraison>): void {
-    this.zones.update((zs) => zs.map((z, j) => (j === i ? { ...z, ...champ } : z)));
-  }
-
-  protected enregistrer(e: Event): void {
-    e.preventDefault();
-    void this.store.enregistrer(this.active(), this.zones());
-  }
-
   protected suivant(c: CommandeMarchand): { suivi: 'en_livraison' | 'livree'; libelle: string } | null {
     if (c.suivi === 'a_livrer') return { suivi: 'en_livraison', libelle: 'Partie en livraison' };
     if (c.suivi === 'en_livraison') return { suivi: 'livree', libelle: 'Marquer livrée' };
     return null;
-  }
-
-  protected lettres(n: number): string {
-    return montantEnLettres(n);
   }
 }

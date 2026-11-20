@@ -1,47 +1,17 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { messageDErreur } from '../../../shared/message-erreur';
-import { ZoneLivraison } from '../../catalogue/data-access/catalogue.api';
-import { CommandesApi, Livraison, PageCommandes } from '../data-access/commandes.api';
+import { CommandesApi, PageCommandes } from '../data-access/commandes.api';
 
-/** Communes de Conakry proposées en un clic (décision du 19/11). */
-export const COMMUNES_CONAKRY = ['Kaloum', 'Dixinn', 'Matam', 'Ratoma', 'Matoto'] as const;
-/** Mêmes bornes que `LivraisonDto` du serveur. */
-export const ZONES_MAX = 20;
-export const PRIX_MAX = 1_000_000;
-const NOM_MAX = 60;
-
-const cle = (nom: string) => nom.trim().replace(/\s+/g, ' ').toLocaleLowerCase('fr');
-
-/** Même contrôle que le serveur (`zonesValides`), pour dire le motif avant l'envoi. Null = valide. */
-export function refusLivraison(l: Livraison): string | null {
-  if (l.zones.length > ZONES_MAX) return `Au plus ${ZONES_MAX} zones de livraison.`;
-  const vus = new Set<string>();
-  for (const z of l.zones) {
-    const nom = z.nom.trim();
-    if (!nom) return 'Chaque zone a un nom.';
-    if (nom.length > NOM_MAX) return `Le nom « ${nom.slice(0, 20)}… » dépasse ${NOM_MAX} caractères.`;
-    if (vus.has(cle(nom))) return `La zone « ${nom} » est en double.`;
-    vus.add(cle(nom));
-    if (!Number.isInteger(z.prix) || z.prix < 0 || z.prix > PRIX_MAX) {
-      return `Le prix de « ${nom} » doit être un nombre entier de GNF, de 0 à 1 000 000.`;
-    }
-  }
-  if (l.active && !l.zones.length) return 'Ajoutez au moins une zone pour proposer la livraison.';
-  return null;
-}
-
-/** Livraison du marchand (zones et prix) et ses commandes payées, avec leur suivi (28.24c). */
+/** Commandes payées du marchand, avec leur suivi (28.24c ; la livraison est dans `LivraisonStore` depuis 35.8). */
 @Injectable({ providedIn: 'root' })
 export class CommandesStore {
   private readonly api = inject(CommandesApi);
-  private readonly _livraison = signal<Livraison | null>(null);
   private readonly _page = signal<PageCommandes | null>(null);
   private readonly _erreur = signal<string | null>(null, { equal: () => false }); // chaque retour redevient un toast
   private readonly _info = signal<string | null>(null, { equal: () => false });
   private readonly _occupe = signal(false);
 
-  readonly livraison = this._livraison.asReadonly();
   readonly page = this._page.asReadonly();
   readonly erreur = this._erreur.asReadonly();
   readonly info = this._info.asReadonly();
@@ -52,30 +22,12 @@ export class CommandesStore {
   });
 
   async charger(page = 1): Promise<void> {
-    await this.executer(async () => {
-      const [l, p] = await Promise.all([firstValueFrom(this.api.livraison()), firstValueFrom(this.api.commandes(page))]);
-      this._livraison.set(l);
-      this._page.set(p);
-    });
+    await this.executer(async () => this._page.set(await firstValueFrom(this.api.commandes(page))));
   }
 
   async aller(page: number): Promise<void> {
     if (page < 1 || page > this.pages()) return;
     await this.executer(async () => this._page.set(await firstValueFrom(this.api.commandes(page))));
-  }
-
-  /** Enregistre la livraison telle que saisie (noms nettoyés). Rend vrai si c'est fait. */
-  async enregistrer(active: boolean, zones: ZoneLivraison[]): Promise<boolean> {
-    const l = { active, zones: zones.map((z) => ({ nom: z.nom.trim().replace(/\s+/g, ' '), prix: Number(z.prix) })) };
-    const refus = refusLivraison(l);
-    if (refus) {
-      this._erreur.set(refus);
-      return false;
-    }
-    return this.executer(async () => {
-      this._livraison.set(await firstValueFrom(this.api.changerLivraison(l)));
-      this._info.set(active ? 'Livraison enregistrée : vos clients la voient dans le panier.' : 'Livraison coupée : vos clients ne voient plus que le retrait.');
-    });
   }
 
   /** Fait avancer le suivi d'une commande à livrer ; la ligne prend l'étape rendue par le serveur. */

@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { COMMUNES_CONAKRY } from '../../commandes/application/commandes.store';
+import { COMMUNES_CONAKRY } from '../../commerce/application/livraison.store';
 import { BoutiquesStore } from '../application/boutiques.store';
 import { adresseDe, criteresDeAdresse } from '../data-access/marche.api';
 import { CarteBoutiqueMarche } from './carte-boutique-marche';

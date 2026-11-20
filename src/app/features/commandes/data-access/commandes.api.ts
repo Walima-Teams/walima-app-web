@@ -2,14 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { API, Enveloppe } from '../../../core/auth/auth.service';
-import { ZoneLivraison } from '../../catalogue/data-access/catalogue.api';
 import { LigneCommande, ModeCommande, SuiviLivraison } from '../../commande-publique/data-access/commande.api';
-
-/** Le marchand livre ou non, et ses zones avec leur prix (0 = offerte). */
-export interface Livraison {
-  active: boolean;
-  zones: ZoneLivraison[];
-}
 
 /** Une commande payée vue par le marchand : il voit qui joindre et où livrer. */
 export interface CommandeMarchand {
@@ -39,18 +32,10 @@ export interface PageCommandes {
   total: number;
 }
 
-/** Seul endroit qui connaît les routes `merchants/livraison` et `merchants/commandes` (28.24). */
+/** Seul endroit qui connaît les routes `merchants/commandes` (28.24). */
 @Injectable({ providedIn: 'root' })
 export class CommandesApi {
   private readonly http = inject(HttpClient);
-
-  livraison(): Observable<Livraison> {
-    return this.http.get<Enveloppe<Livraison>>(`${API}/merchants/livraison`).pipe(map((r) => r.data));
-  }
-
-  changerLivraison(l: Livraison): Observable<Livraison> {
-    return this.http.put<Enveloppe<Livraison>>(`${API}/merchants/livraison`, l).pipe(map((r) => r.data));
-  }
 
   commandes(page: number): Observable<PageCommandes> {
     const params = new HttpParams().set('page', page);

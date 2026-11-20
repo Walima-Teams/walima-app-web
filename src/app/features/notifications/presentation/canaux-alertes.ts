@@ -15,21 +15,23 @@ const ALERTES: Record<TypeAlerte, string> = {
   plafond: 'Plafond d’encaissement',
 };
 
-/** Canaux d'alerte : coordonnée confirmée par code, puis grille alerte × canal (US-31 à US-36). */
+/**
+ * Canaux d'alerte : coordonnée confirmée par code, puis grille alerte × canal (US-31 à US-36).
+ * Cartes de la page Alertes depuis 35.8 (ancienne page Notifications, son adresse y redirige).
+ */
 @Component({
-  selector: 'app-notifications-page',
+  selector: 'app-canaux-alertes',
   imports: [ButtonModule, InputTextModule, TagModule],
   template: `
-    <div class="wl-page">
-      <header>
-        <h1 class="wl-page-titre">Notifications</h1>
-        <p class="wl-page-sous">Recevez vos alertes par e-mail ou par SMS, en plus de l'application.</p>
-      </header>
       @if (!store.charge()) {
-        <p class="wl-doux">{{ store.erreur() ? 'Les canaux n’ont pas pu être chargés.' : 'Chargement…' }}</p>
+        <section class="wl-carte">
+          <h2 class="wl-carte-titre">Canaux</h2>
+          <p class="wl-doux">{{ store.erreur() ? 'Les canaux n’ont pas pu être chargés.' : 'Chargement…' }}</p>
+        </section>
       } @else {
         <section class="wl-carte">
           <h2 class="wl-carte-titre">Canaux</h2>
+          <p class="wl-doux">Recevez vos alertes par e-mail ou par SMS, en plus de l'application.</p>
           <ul class="wl-liste">
             @for (c of store.parCanal(); track c.canal) {
               <li>
@@ -120,10 +122,9 @@ const ALERTES: Record<TypeAlerte, string> = {
           </table>
         </section>
       }
-    </div>
   `,
 })
-export class NotificationsPage implements OnInit {
+export class CanauxAlertes implements OnInit {
   protected readonly store = inject(NotificationsStore);
   protected readonly types = TYPES;
   private readonly toast = inject(MessageService);

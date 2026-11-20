@@ -8,16 +8,17 @@ import { TextareaModule } from 'primeng/textarea';
 import { CommerceStore } from '../application/commerce.store';
 import { Etat, annoncer, annoncerEtat, toasterRetours } from '../../../shared/retours';
 import { ACTIVITES } from '../data-access/activites';
+import { LivraisonCarte } from './livraison-carte';
 
-/** Profil du commerce : lecture, modification et envoi de photos (sans GPS : un agent les valide, 30.1b). */
+/** Profil du commerce : lecture, modification, envoi de photos (sans GPS : un agent les valide, 30.1b) et livraison (35.8). */
 @Component({
   selector: 'app-commerce-page',
-  imports: [FormsModule, ButtonModule, InputTextModule, SelectModule, TextareaModule],
+  imports: [FormsModule, ButtonModule, InputTextModule, SelectModule, TextareaModule, LivraisonCarte],
   template: `
     <div class="wl-page">
       <header>
         <h1 class="wl-page-titre">Mon commerce</h1>
-        <p class="wl-page-sous">Les informations que vos clients voient, et les photos de votre commerce.</p>
+        <p class="wl-page-sous">Les informations que vos clients voient, les photos de votre commerce et votre livraison.</p>
       </header>
       @if (store.profil(); as p) {
         <section class="wl-carte">
@@ -60,6 +61,8 @@ import { ACTIVITES } from '../data-access/activites';
               <button pButton type="submit" label="Enregistrer" [disabled]="store.occupe()"></button>            </div>
           </form>
         </section>
+
+        <app-livraison-carte />
       }
     </div>
   `,

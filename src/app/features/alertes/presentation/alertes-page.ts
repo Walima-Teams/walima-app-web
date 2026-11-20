@@ -7,6 +7,7 @@ import { TagModule } from 'primeng/tag';
 import { AlertesStore, SEUIL_MAX, SEUIL_MIN } from '../application/alertes.store';
 import { TypeAlerte } from '../data-access/alertes.api';
 import { annoncer, toasterRetours } from '../../../shared/retours';
+import { CanauxAlertes } from '../../notifications/presentation/canaux-alertes';
 
 const LIBELLES: Record<TypeAlerte, string> = {
   reclamation: 'Réclamation',
@@ -15,15 +16,15 @@ const LIBELLES: Record<TypeAlerte, string> = {
   plafond: 'Plafond',
 };
 
-/** Alertes du marchand : historique (lues ou non) et seuils d'alerte du plafond mensuel. */
+/** Alertes du marchand : seuils du plafond mensuel, historique (lues ou non) et canaux e-mail/SMS (fusion 35.8). */
 @Component({
   selector: 'app-alertes-page',
-  imports: [DatePipe, ButtonModule, InputTextModule, TagModule],
+  imports: [DatePipe, ButtonModule, InputTextModule, TagModule, CanauxAlertes],
   template: `
     <div class="wl-page">
       <header>
         <h1 class="wl-page-titre">Alertes</h1>
-        <p class="wl-page-sous">Ce qui demande votre attention, et les seuils d'alerte de votre plafond mensuel.</p>
+        <p class="wl-page-sous">Les seuils de votre plafond mensuel, ce qui demande votre attention, et où recevoir vos alertes.</p>
       </header>
 
       <section class="wl-carte">
@@ -107,6 +108,8 @@ const LIBELLES: Record<TypeAlerte, string> = {
           </ul>
         }
       </section>
+
+      <app-canaux-alertes />
     </div>
   `,
 })

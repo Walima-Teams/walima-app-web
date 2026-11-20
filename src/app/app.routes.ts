@@ -138,12 +138,8 @@ export const routes: Routes = [
         canActivate: [marchandGuard],
         loadComponent: () => import('./features/alertes/presentation/alertes-page').then((m) => m.AlertesPage),
       },
-      {
-        path: 'notifications',
-        canActivate: [marchandGuard],
-        loadComponent: () =>
-          import('./features/notifications/presentation/notifications-page').then((m) => m.NotificationsPage),
-      },
+      // 35.8 : Notifications fusionnée dans Alertes ; l'ancienne adresse y mène.
+      { path: 'notifications', redirectTo: 'alertes' },
       {
         path: 'avis',
         canActivate: [marchandGuard],
