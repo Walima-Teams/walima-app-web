@@ -14,9 +14,8 @@ import { MarcheStore, PartPanier, choixDe, fraisDe, sousTotal } from '../applica
   selector: 'app-panier-marche',
   imports: [DecimalPipe],
   styles: `
-    /* Au-dessus de la bulle WhatsApp du gabarit de la vitrine (et de sa barre du bas sur mobile), 35.6b */
-    .ouvrir { position: fixed; right: 1rem; bottom: 5.75rem; z-index: 5; box-shadow: 0 10px 30px rgb(22 48 107 / .25); }
-    @media (max-width: 40rem) { .ouvrir { bottom: 9.5rem; } }
+    /* 35.6e : le marché est hors du gabarit de la vitrine (ni bulle WhatsApp ni barre du bas). */
+    .ouvrir { position: fixed; right: 1rem; bottom: 1rem; z-index: 5; box-shadow: 0 10px 30px rgb(22 48 107 / .25); }
     .ouvrir svg { width: 1.25rem; height: 1.25rem; flex: none; }
     .reserve { height: 4.5rem; }
     dialog { box-sizing: border-box; position: fixed; inset: 0 0 0 auto; width: min(100%, 30rem); max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; color: var(--wl-texte); background: var(--wl-fond); border: 0; box-shadow: var(--wl-ombre-survol); overflow-y: auto; overscroll-behavior: contain; }

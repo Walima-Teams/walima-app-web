@@ -12,9 +12,15 @@ import { NoteBoutique } from './note-boutique';
 @Component({
   selector: 'app-carte-produit-marche',
   imports: [DecimalPipe, RouterLink, NoteBoutique],
+  host: { '[class.liste]': "mode() === 'liste'" },
   styles: `
     :host { display: flex; flex-direction: column; height: 100%; background: var(--wl-surface); border: 1px solid var(--wl-bordure); border-radius: .75rem; overflow: hidden; transition: transform .3s ease, box-shadow .3s ease; }
     :host(:hover) { transform: translateY(-8px); box-shadow: var(--wl-ombre-survol, 0 18px 36px rgb(22 48 107 / .18)); }
+    /* Vue liste : celle du catalogue d'une boutique (carte-produit-public.ts), 35.6e */
+    :host(.liste) { flex-direction: row; }
+    :host(.liste:hover) { transform: none; }
+    :host(.liste) .photo { flex: none; width: min(38%, 13rem); }
+    :host(.liste) .corps { justify-content: center; }
     .photo { position: relative; display: block; aspect-ratio: 1; background: #fff; }
     .photo img { width: 100%; height: 100%; object-fit: contain; padding: .75rem; box-sizing: border-box; }
     .sans { display: grid; place-items: center; width: 100%; height: 100%; color: var(--wl-bleu-pale); background: var(--wl-fond); }
@@ -92,6 +98,7 @@ import { NoteBoutique } from './note-boutique';
 })
 export class CarteProduitMarche {
   readonly produit = input.required<ProduitTrouve>();
+  readonly mode = input<'grille' | 'liste'>('grille');
   protected readonly store = inject(MarcheStore);
   protected readonly max = QUANTITE_MAX;
   protected readonly libelleRemise = libelleRemise;

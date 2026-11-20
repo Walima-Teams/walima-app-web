@@ -46,6 +46,12 @@ export interface ProduitTrouve {
 /** Tris du serveur (`TRIS` de `marche.ts`, 35.5). */
 export const TRIS = ['pertinence', 'nouveautes', 'prix_croissant', 'prix_decroissant'] as const;
 export type TriMarche = (typeof TRIS)[number];
+/** « Afficher » (35.6e) : liste fermée du serveur (`PAR_PAGES`) ; 24 par défaut. */
+export const PAR_PAGES = [12, 24, 48] as const;
+export type ParPage = (typeof PAR_PAGES)[number];
+export const PAR_PAGE_DEFAUT: ParPage = 24;
+/** Le serveur refuse une page au-delà (`RechercheProduitsDto.page`). */
+export const PAGES_MAX = 50;
 
 /** Ce que l'acheteur a demandé (35.6, filtres et tri 35.7). Mêmes noms que dans l'adresse et chez le serveur. */
 export interface CriteresMarche {
@@ -62,6 +68,10 @@ export interface CriteresMarche {
   livre?: boolean;
   promo?: boolean;
   tri?: TriMarche;
+  /** 35.6e : pages numérotées ; absent = 1. */
+  page?: number;
+  /** Absent = `PAR_PAGE_DEFAUT`. */
+  parPage?: ParPage;
 }
 
 /** Ce que la liste des boutiques accepte (`FiltresBoutiquesDto`) ; le serveur refuse tout autre champ. */
@@ -79,6 +89,9 @@ export function adresseDe(c: CriteresMarche): Record<string, string> {
   }
   if (c.livre) a['livre'] = '1';
   if (c.promo) a['promo'] = '1';
+  // Les valeurs par défaut restent hors de l'adresse : « page 1 » et « rien » sont la même demande.
+  if (c.parPage && c.parPage !== PAR_PAGE_DEFAUT) a['parPage'] = String(c.parPage);
+  if (c.page && c.page > 1) a['page'] = String(c.page);
   return a;
 }
 
@@ -102,6 +115,10 @@ export function criteresDeAdresse(p: { get(k: string): string | null }, rayons: 
   if (p.get('promo') === '1') c.promo = true;
   const tri = p.get('tri') as TriMarche | null;
   if (tri && TRIS.includes(tri)) c.tri = tri;
+  const parPage = Number(p.get('parPage'));
+  if (PAR_PAGES.includes(parPage as ParPage) && parPage !== PAR_PAGE_DEFAUT) c.parPage = parPage as ParPage;
+  const page = p.get('page');
+  if (page && /^\d{1,2}$/.test(page) && +page > 1 && +page <= PAGES_MAX) c.page = +page;
   return c;
 }
 
@@ -127,6 +144,8 @@ export interface ResultatBoutiques {
 }
 
 export interface AccueilMarche {
+  /** 35.6e : boutiques visibles au marché (héros). */
+  boutiques: number;
   rayons: { code: string; produits: number }[];
   misesEnAvant: BoutiqueMarche[];
 }
@@ -171,9 +190,10 @@ export interface PanierPaye {
 export class MarcheApi {
   private readonly http = inject(HttpClient);
 
-  rechercher(c: CriteresMarche, page: number): Observable<ResultatRecherche> {
+  /** La page demandée et le nombre par page viennent des critères (35.6e). */
+  rechercher(c: CriteresMarche): Observable<ResultatRecherche> {
     return this.http
-      .get<Enveloppe<ResultatRecherche>>(`${API}/merchants/marche/produits`, { params: parametres(c, page) })
+      .get<Enveloppe<ResultatRecherche>>(`${API}/merchants/marche/produits`, { params: parametres(c, c.page ?? 1) })
       .pipe(map((r) => r.data));
   }
 

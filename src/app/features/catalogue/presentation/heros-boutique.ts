@@ -14,7 +14,25 @@ export interface Etape {
   params?: Record<string, string>;
 }
 
-/** Héros pleine largeur : couverture réglée par le marchand (fond de la charte sinon), nom, infos, fil d'Ariane. */
+/** Une ligne d'infos du héros, avec son icône. */
+export interface InfoHeros {
+  icone: 'boutique' | 'produits' | 'lieu';
+  texte: string;
+}
+
+/** 35.6e : le même héros sans boutique (le marché). */
+export interface HerosLibre {
+  titre: string;
+  couverture: string | null;
+  infos: InfoHeros[];
+  partage: ContenuPartage;
+  libellePartage: string;
+}
+
+/**
+ * Héros pleine largeur : couverture réglée par le marchand (fond de la charte sinon), nom, infos, fil d'Ariane.
+ * `commerce` (une boutique) ou `libre` (le marché, 35.6e).
+ */
 @Component({
   selector: 'app-heros-boutique',
   imports: [DecimalPipe, RouterLink, BoutonPartager],
@@ -38,35 +56,42 @@ export interface Etape {
     nav a:hover, nav a:focus-visible { text-decoration: underline; }
   `,
   template: `
+    @let v = vue();
     <header class="heros" [class.compact]="compact()">
-      @if (commerce().couverture; as url) {
+      @if (v.couverture; as url) {
         <img class="couverture" [src]="url" alt="" />
         <div class="voile"></div>
       }
       <div class="texte">
-        <h1>{{ commerce().nom }}</h1>
+        <h1>{{ v.titre }}</h1>
         <ul class="infos">
-          @if (activite(); as a) {
+          @for (i of v.infos; track i.icone) {
             <li>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9 4.5 4h15L21 9"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/></svg>
-              {{ a }}
-            </li>
-          }
-          @if (adresse(); as l) {
-            <li>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
-              {{ l }}
-            </li>
-          }
-          @if (commerce().avis > 0) {
-            <li [attr.aria-label]="'Note ' + (commerce().note | number: '1.1-1') + ' sur 5, ' + commerce().avis + ' avis'">
-              <span class="etoiles" aria-hidden="true">
-                @for (e of etoiles(); track $index) {
-                  <svg width="15" height="15" viewBox="0 0 24 24" [attr.fill]="e ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>
+              @switch (i.icone) {
+                @case ('boutique') {
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9 4.5 4h15L21 9"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/></svg>
                 }
-              </span>
-              <span aria-hidden="true">{{ commerce().note | number: '1.1-1' }} ({{ commerce().avis }} avis)</span>
+                @case ('produits') {
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l1 14H5z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg>
+                }
+                @default {
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
+                }
+              }
+              {{ i.texte }}
             </li>
+          }
+          @if (commerce(); as c) {
+            @if (c.avis > 0) {
+              <li [attr.aria-label]="'Note ' + (c.note | number: '1.1-1') + ' sur 5, ' + c.avis + ' avis'">
+                <span class="etoiles" aria-hidden="true">
+                  @for (e of etoiles(); track $index) {
+                    <svg width="15" height="15" viewBox="0 0 24 24" [attr.fill]="e ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>
+                  }
+                </span>
+                <span aria-hidden="true">{{ c.note | number: '1.1-1' }} ({{ c.avis }} avis)</span>
+              </li>
+            }
           }
         </ul>
         <nav aria-label="Fil d'Ariane">
@@ -83,24 +108,37 @@ export interface Etape {
           </ol>
         </nav>
         @if (!compact()) {
-          <app-bouton-partager class="sur-sombre" [contenu]="partage()" libelle="Partager la boutique : image et lien" />
+          <app-bouton-partager class="sur-sombre" [contenu]="v.partage" [libelle]="v.libellePartage" />
         }
       </div>
     </header>
   `,
 })
 export class HerosBoutique {
-  readonly commerce = input.required<CommercePublic>();
+  readonly commerce = input<CommercePublic | null>(null);
+  readonly libre = input<HerosLibre | null>(null);
   readonly etapes = input.required<Etape[]>();
   readonly compact = input(false);
-  protected readonly activite = computed(() => libelleActivite(this.commerce().activite));
-  protected readonly adresse = computed(() => lieu(this.commerce()));
-  protected readonly partage = computed<ContenuPartage>(() => ({
-    photo: this.commerce().couverture,
-    titre: this.commerce().nom,
-    ligne: this.adresse() ?? 'Boutique sur Walima',
-    lien: `${location.origin}/c/${this.commerce().id}`,
-  }));
+  protected readonly vue = computed<HerosLibre>(() => {
+    const c = this.commerce();
+    if (!c) {
+      const l = this.libre();
+      if (!l) throw new Error('app-heros-boutique : passer `commerce` ou `libre`.');
+      return l;
+    }
+    const activite = libelleActivite(c.activite);
+    const adresse = lieu(c);
+    return {
+      titre: c.nom,
+      couverture: c.couverture,
+      infos: [
+        ...(activite ? [{ icone: 'boutique' as const, texte: activite }] : []),
+        ...(adresse ? [{ icone: 'lieu' as const, texte: adresse }] : []),
+      ],
+      partage: { photo: c.couverture, titre: c.nom, ligne: adresse ?? 'Boutique sur Walima', lien: `${location.origin}/c/${c.id}` },
+      libellePartage: 'Partager la boutique : image et lien',
+    };
+  });
   /** 5 étoiles, pleines jusqu'à la note arrondie. */
-  protected readonly etoiles = computed(() => [1, 2, 3, 4, 5].map((i) => i <= Math.round(this.commerce().note)));
+  protected readonly etoiles = computed(() => [1, 2, 3, 4, 5].map((i) => i <= Math.round(this.commerce()?.note ?? 0)));
 }

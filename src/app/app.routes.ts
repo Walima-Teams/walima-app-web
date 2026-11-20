@@ -36,6 +36,12 @@ export const routes: Routes = [
       ),
   },
   {
+    // Le marché (28.19) : recherche entre commerces, panier à plusieurs commerces. Public.
+    // Hors du gabarit de la vitrine depuis 35.6e (ni navbar ni pied, comme le catalogue d'une boutique).
+    path: 'marche',
+    loadComponent: () => import('./features/marche/presentation/marche-page').then((m) => m.MarchePage),
+  },
+  {
     path: 'marche/boutiques',
     loadComponent: () => import('./features/marche/presentation/boutiques-page').then((m) => m.BoutiquesPage),
   },
@@ -170,12 +176,6 @@ export const routes: Routes = [
         pathMatch: 'full',
         loadComponent: () =>
           import('./features/vitrine/presentation/vitrine-page').then((m) => m.VitrinePage),
-      },
-      {
-        // Le marché (28.19) : recherche entre commerces, panier à plusieurs commerces. Public.
-        // Dans le gabarit de la vitrine depuis 35.6b (navbar posée sur le héros, comme l'accueil).
-        path: 'marche',
-        loadComponent: () => import('./features/marche/presentation/marche-page').then((m) => m.MarchePage),
       },
       {
         path: 'services',

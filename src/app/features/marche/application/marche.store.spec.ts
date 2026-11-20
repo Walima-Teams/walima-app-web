@@ -10,7 +10,6 @@ import { COMMERCES_MAX, MarcheStore } from './marche.store';
 const env = (data: unknown) => ({ statusCode: 201, message: 'ok', data });
 const URL = `${API}/merchants/marche/paniers`;
 const PRODUITS = `${API}/merchants/marche/produits`;
-const BOUTIQUES = `${API}/merchants/marche/boutiques`;
 const awa: CommerceCarte = { id: 'm1', nom: 'Boutique Awa', commune: null, quartier: null, livraison: null, note: 4.5, avis: 2, pro: true, certifiee: false };
 const sow: CommerceCarte = { id: 'm2', nom: 'Épicerie Sow', commune: 'Kaloum', quartier: null, livraison: { zones: [{ nom: 'Kaloum', prix: 7777 }] }, note: 0, avis: 0, pro: false, certifiee: false };
 const produit = (id: string, prix: number, commerce: CommerceMarche = awa): ProduitTrouve => ({
@@ -132,38 +131,31 @@ describe('MarcheStore', () => {
     http.verify();
   });
 
-  it('recherche « robe » : deux onglets comptés ; Voir plus ajoute ; Boutiques lu à la première ouverture', async () => {
+  it('pages numérotées (35.6e) : page et nombre par page partent au serveur ; une page remplace la précédente ; ni l’un ni l’autre n’est un filtre', async () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     const store = TestBed.inject(MarcheStore);
     const http = TestBed.inject(HttpTestingController);
-    const c = store.ouvrir({ q: 'robe' });
-    http.expectOne(`${API}/merchants/marche/accueil`).flush(env({ rayons: [], misesEnAvant: [] }));
+    const c = store.ouvrir({ q: 'robe', parPage: 12 });
+    http.expectOne(`${API}/merchants/marche/accueil`).flush(env({ boutiques: 3, rayons: [], misesEnAvant: [] }));
     const r1 = http.expectOne(vers(PRODUITS));
-    expect(params(r1.request)).toEqual({ q: 'robe', page: '1' });
+    expect(params(r1.request)).toEqual({ q: 'robe', parPage: '12', page: '1' });
     r1.flush(pageProduits(1, ['a', 'b'], 30, true));
     await c;
     expect(store.totaux()).toEqual({ produits: 30, boutiques: 3 });
+    expect(store.filtre()).toBe(true);
 
-    const s = store.suite();
+    const p2 = store.ouvrir({ q: 'robe', parPage: 12, page: 2 });
     const r2 = http.expectOne(vers(PRODUITS));
-    expect(params(r2.request)).toEqual({ q: 'robe', page: '2' });
+    expect(params(r2.request)).toEqual({ q: 'robe', parPage: '12', page: '2' });
     r2.flush(pageProduits(2, ['c'], 30));
-    await s;
-    expect(store.resultats().map((p) => p.id)).toEqual(['a', 'b', 'c']);
-    expect(store.suivante()).toBe(false);
+    await p2;
+    expect(store.resultats().map((p) => p.id)).toEqual(['c']);
 
-    const o = store.changerOnglet('boutiques');
-    const b1 = http.expectOne(vers(BOUTIQUES));
-    expect(params(b1.request)).toEqual({ q: 'robe', page: '1' });
-    b1.flush(env({ page: 1, suivante: true, total: 3, boutiques: [boutique('b1'), boutique('b2')] }));
-    await o;
-    await store.changerOnglet('produits');
-    await store.changerOnglet('boutiques');
-    http.expectNone(vers(BOUTIQUES));
-    const s2 = store.suite();
-    http.expectOne(vers(BOUTIQUES)).flush(env({ page: 2, suivante: false, total: 3, boutiques: [boutique('b3')] }));
-    await s2;
-    expect(store.boutiques().map((b) => b.id)).toEqual(['b1', 'b2', 'b3']);
+    const p3 = store.ouvrir({ page: 3, parPage: 48 });
+    http.expectOne(vers(PRODUITS)).flush(pageProduits(3, [], 30));
+    await p3;
+    expect(store.filtre()).toBe(false);
+    http.verify();
   });
 
   it('critères changés : une réponse dépassée est jetée ; mêmes critères : rien relu ; tri seul = pas un filtre', async () => {
@@ -193,7 +185,7 @@ describe('MarcheStore', () => {
     http.verify();
   });
 
-  it('chaque filtre et le tri partent au serveur ; les boutiques ne reçoivent que lieu, rayon, livraison, recherche', async () => {
+  it('chaque filtre et le tri partent au serveur', async () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     const store = TestBed.inject(MarcheStore);
     const http = TestBed.inject(HttpTestingController);
@@ -211,26 +203,6 @@ describe('MarcheStore', () => {
     r.flush(pageProduits(1, ['a'], 1));
     await o;
     expect(store.filtre()).toBe(true);
-    const b = store.changerOnglet('boutiques');
-    const rb = http.expectOne(vers(BOUTIQUES));
-    expect(params(rb.request)).toEqual({ q: 'robe', rayon: 'textile', commune: 'Kaloum', marche: 'Madina', livre: '1', page: '1' });
-    rb.flush(env({ page: 1, suivante: false, total: 0, boutiques: [] }));
-    await b;
-  });
-
-  it('première page des boutiques perdue : rouvrir l’onglet la redemande', async () => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
-    const store = TestBed.inject(MarcheStore);
-    const http = TestBed.inject(HttpTestingController);
-    const o = store.changerOnglet('boutiques');
-    http.expectOne(vers(BOUTIQUES)).error(new ProgressEvent('error'), { status: 0 });
-    await o;
-    expect(store.erreur()).toBeTruthy();
-    const o2 = store.changerOnglet('boutiques');
-    http.expectOne(vers(BOUTIQUES)).flush(env({ page: 1, suivante: false, total: 1, boutiques: [boutique('b1')] }));
-    await o2;
-    expect(store.boutiques()).toHaveLength(1);
-    expect(store.erreur()).toBeNull();
   });
 
   it('panier gardé dans le navigateur ; au plus 10 commerces', () => {

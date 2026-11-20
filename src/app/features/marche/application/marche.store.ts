@@ -6,7 +6,6 @@ import { QUANTITE_MAX } from '../../commande-publique/application/commande.store
 import { Destinataire, ModeCommande, champsDestinataire } from '../../commande-publique/data-access/commande.api';
 import {
   AccueilMarche,
-  BoutiqueMarche,
   CommerceMarche,
   CriteresMarche,
   MarcheApi,
@@ -18,7 +17,6 @@ import {
 
 /** Le serveur refuse au-delà (`MAX_COMMERCES_PANIER`). */
 export const COMMERCES_MAX = 10;
-export type OngletMarche = 'produits' | 'boutiques';
 const CLE_STOCKAGE = 'walima_marche_panier';
 
 export interface LigneMarche {
@@ -102,11 +100,7 @@ function relirePanier(): PartPanier[] {
 export class MarcheStore {
   private readonly api = inject(MarcheApi);
   private readonly _criteres = signal<CriteresMarche>({});
-  private readonly _onglet = signal<OngletMarche>('produits');
   private readonly _resultats = signal<ProduitTrouve[]>([]);
-  private readonly _suivante = signal(false);
-  private readonly _boutiques = signal<BoutiqueMarche[]>([]);
-  private readonly _suivanteBoutiques = signal(false);
   private readonly _totaux = signal<{ produits: number; boutiques: number } | null>(null);
   private readonly _accueil = signal<AccueilMarche | null>(null);
   private readonly _enCours = signal(0);
@@ -115,10 +109,6 @@ export class MarcheStore {
   private readonly _panier = signal<PanierPaye | null>(null);
   private readonly _erreur = signal<string | null>(null);
   private readonly _occupe = signal(false);
-  /** Dernière page reçue de chaque onglet (0 = rien encore). */
-  private page = 0;
-  private pageBoutiques = 0;
-  private boutiquesDemandees = false;
   private accueilEnCours = false;
   /** Change à chaque nouvelle demande : une réponse d'une demande d'avant est jetée. */
   private generation = 0;
@@ -126,16 +116,15 @@ export class MarcheStore {
   private empreinte: string | null = null;
 
   readonly criteres = this._criteres.asReadonly();
-  readonly onglet = this._onglet.asReadonly();
+  /** La page des critères (35.6e : pages numérotées, plus de « Voir plus »). */
   readonly resultats = this._resultats.asReadonly();
-  readonly suivante = this._suivante.asReadonly();
-  readonly boutiques = this._boutiques.asReadonly();
-  readonly suivanteBoutiques = this._suivanteBoutiques.asReadonly();
   readonly totaux = this._totaux.asReadonly();
   readonly accueil = this._accueil.asReadonly();
   readonly chargement = computed(() => this._enCours() > 0);
-  /** Un critère qui réduit la liste (le tri seul ne compte pas). */
-  readonly filtre = computed(() => Object.keys(adresseDe({ ...this._criteres(), tri: undefined })).length > 0);
+  /** Un critère qui réduit la liste (ni le tri ni la pagination ne comptent). */
+  readonly filtre = computed(
+    () => Object.keys(adresseDe({ ...this._criteres(), tri: undefined, page: undefined, parPage: undefined })).length > 0,
+  );
   readonly parts = this._parts.asReadonly();
   readonly choix = this._choix.asReadonly();
   readonly panier = this._panier.asReadonly();
@@ -175,53 +164,14 @@ export class MarcheStore {
     this._erreur.set(message);
   }
 
-  /** L'onglet Boutiques n'est lu qu'à sa première ouverture. */
-  async changerOnglet(o: OngletMarche): Promise<void> {
-    this._onglet.set(o);
-    if (o === 'boutiques' && !this.boutiquesDemandees) await this.lireBoutiques(this.generation);
-  }
-
-  /** « Voir plus » : les 24 suivants de l'onglet ouvert, ajoutés en dessous. */
-  async suite(): Promise<void> {
-    if (this.chargement()) return;
-    if (this._onglet() === 'produits') {
-      if (this._suivante()) await this.lireProduits(this.generation);
-    } else if (this._suivanteBoutiques()) {
-      await this.lireBoutiques(this.generation);
-    }
-  }
-
   private async relancer(): Promise<void> {
     const gen = ++this.generation;
-    this.page = 0;
-    this.pageBoutiques = 0;
-    this.boutiquesDemandees = false;
     this._resultats.set([]);
-    this._boutiques.set([]);
-    this._suivante.set(false);
-    this._suivanteBoutiques.set(false);
     this._totaux.set(null);
-    await Promise.all([this.lireProduits(gen), this._onglet() === 'boutiques' ? this.lireBoutiques(gen) : null]);
-  }
-
-  private async lireProduits(gen: number): Promise<void> {
-    await this.lire(gen, this.api.rechercher(this._criteres(), this.page + 1), (r) => {
-      this.page = r.page;
-      this._resultats.update((l) => [...l, ...r.produits]);
-      this._suivante.set(r.suivante);
+    await this.lire(gen, this.api.rechercher(this._criteres()), (r) => {
+      this._resultats.set(r.produits);
       this._totaux.set({ produits: r.total, boutiques: r.totalBoutiques });
     });
-  }
-
-  private async lireBoutiques(gen: number): Promise<void> {
-    this.boutiquesDemandees = true;
-    const ok = await this.lire(gen, this.api.boutiques(this._criteres(), this.pageBoutiques + 1), (r) => {
-      this.pageBoutiques = r.page;
-      this._boutiques.update((l) => [...l, ...r.boutiques]);
-      this._suivanteBoutiques.set(r.suivante);
-    });
-    // Première page perdue : rouvrir l'onglet la redemande.
-    if (!ok) this.boutiquesDemandees = this.pageBoutiques > 0;
   }
 
   /**

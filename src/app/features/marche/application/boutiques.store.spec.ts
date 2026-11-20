@@ -21,16 +21,22 @@ describe('adresse du marché', () => {
     const c = {
       q: 'robe', rayon: 'textile', prixMin: 0, prixMax: 90_000, commune: 'Kaloum', marche: 'Madina',
       taille: '38', couleur: 'Rouge', livre: true, promo: true, tri: 'prix_croissant' as const,
+      page: 3, parPage: 48 as const,
     };
     expect(criteresDeAdresse(convertToParamMap(adresseDe(c)), ['textile'])).toEqual(c);
     expect(adresseDe({})).toEqual({});
+    // 35.6e : page 1 et 24 par page sont les valeurs par défaut, hors de l'adresse.
+    expect(adresseDe({ page: 1, parPage: 24 })).toEqual({});
   });
 
   it('lien modifié à la main : ce que le serveur refuserait est écarté', () => {
     const p = convertToParamMap({
       q: 'r', rayon: 'inconnu', prixMin: '-5', prixMax: '2000000000', commune: '  Ratoma   Kipé ',
       taille: 'x'.repeat(31), livre: 'true', promo: '0', tri: 'au_hasard',
+      page: '51', parPage: '13',
     });
+    expect(criteresDeAdresse(convertToParamMap({ page: '0', parPage: '1000' }), [])).toEqual({});
+    expect(criteresDeAdresse(convertToParamMap({ page: '2x' }), [])).toEqual({});
     expect(criteresDeAdresse(p, ['textile'])).toEqual({ commune: 'Ratoma Kipé' });
   });
 });
