@@ -56,15 +56,19 @@ export function couper(mesurer: (t: string) => number, texte: string, largeur: n
   return [...lignes.slice(0, max - 1), `${derniere.trimEnd()}…`];
 }
 
-function charger(src: string): Promise<HTMLImageElement | null> {
-  return new Promise((ok) => {
-    const img = new Image();
-    // Sans CORS sur l'image, le canvas serait « sali » et ne pourrait plus être exporté.
-    img.crossOrigin = 'anonymous';
-    img.onload = () => ok(img);
-    img.onerror = () => ok(null);
-    img.src = src;
-  });
+/**
+ * La photo, relue en CORS hors cache : la fiche l'a déjà chargée par un `<img>`
+ * sans CORS, et S3 ne renvoie l'en-tête CORS qu'aux requêtes qui portent une
+ * origine ; Chrome resservirait cette copie et refuserait l'image (vu sur le
+ * vrai seau, 35.3). Une image illisible = partage sans photo.
+ */
+async function charger(src: string): Promise<ImageBitmap | null> {
+  try {
+    const r = await fetch(src, { mode: 'cors', cache: 'no-store' });
+    return r.ok ? await createImageBitmap(await r.blob()) : null;
+  } catch {
+    return null;
+  }
 }
 
 function jeton(nom: string, secours: string): string {
@@ -88,10 +92,11 @@ export async function imageDePartage(c: ContenuPartage): Promise<Blob> {
   if (photo) {
     // Toute la photo visible (comme sur la fiche), centrée, avec une marge.
     const marge = 48;
-    const k = Math.min((LARGEUR - 2 * marge) / photo.naturalWidth, (LARGEUR - 2 * marge) / photo.naturalHeight);
-    const l = photo.naturalWidth * k;
-    const h = photo.naturalHeight * k;
+    const k = Math.min((LARGEUR - 2 * marge) / photo.width, (LARGEUR - 2 * marge) / photo.height);
+    const l = photo.width * k;
+    const h = photo.height * k;
     g.drawImage(photo, (LARGEUR - l) / 2, (LARGEUR - h) / 2, l, h);
+    photo.close();
   } else {
     g.fillStyle = nuit;
     g.font = `700 96px ${police}`;
