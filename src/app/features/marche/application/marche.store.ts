@@ -13,6 +13,7 @@ import {
   PanierPaye,
   PartDemande,
   ProduitTrouve,
+  adresseDe,
 } from '../data-access/marche.api';
 
 /** Le serveur refuse au-delà (`MAX_COMMERCES_PANIER`). */
@@ -118,6 +119,7 @@ export class MarcheStore {
   private page = 0;
   private pageBoutiques = 0;
   private boutiquesDemandees = false;
+  private accueilEnCours = false;
   /** Change à chaque nouvelle demande : une réponse d'une demande d'avant est jetée. */
   private generation = 0;
   private cle: string | null = null;
@@ -132,7 +134,8 @@ export class MarcheStore {
   readonly totaux = this._totaux.asReadonly();
   readonly accueil = this._accueil.asReadonly();
   readonly chargement = computed(() => this._enCours() > 0);
-  readonly filtre = computed(() => !!(this._criteres().q || this._criteres().rayon));
+  /** Un critère qui réduit la liste (le tri seul ne compte pas). */
+  readonly filtre = computed(() => Object.keys(adresseDe({ ...this._criteres(), tri: undefined })).length > 0);
   readonly parts = this._parts.asReadonly();
   readonly choix = this._choix.asReadonly();
   readonly panier = this._panier.asReadonly();
@@ -145,35 +148,31 @@ export class MarcheStore {
   readonly livraisonDemandee = computed(() => this._parts().some((p) => choixDe(p, this._choix()).mode === 'livraison'));
 
   /**
-   * Arrivée sur la page (35.6) : rayons et boutiques mises en avant, et les
-   * produits (nouveautés sans recherche). Ce qui est déjà là n'est pas relu.
+   * La page suit son adresse (35.7) : à l'arrivée et à chaque critère changé,
+   * elle passe les critères lus. Rayons et mises en avant sont lus une fois ;
+   * la liste n'est relue que si les critères changent (ou si rien n'est encore là).
    */
-  async ouvrir(): Promise<void> {
+  async ouvrir(c: CriteresMarche = {}): Promise<void> {
     // Décidé avant de lancer : la lecture de l'accueil met déjà `chargement` à vrai.
-    const lister = !this._totaux() && !this.chargement();
-    await Promise.all([
-      this._accueil() ? null : this.lire(null, this.api.accueil(), (a) => this._accueil.set(a)),
-      lister ? this.relancer() : null,
-    ]);
+    const change = JSON.stringify(adresseDe(c)) !== JSON.stringify(adresseDe(this._criteres()));
+    const lister = change || (!this._totaux() && !this.chargement());
+    if (change) this._criteres.set(c);
+    await Promise.all([this._accueil() || this.accueilEnCours ? null : this.lireAccueil(), lister ? this.relancer() : null]);
   }
 
-  /** Recherche vide = tous les produits (le rayon choisi reste). */
-  async rechercher(q: string): Promise<void> {
-    const texte = q.trim();
-    if (texte.length === 1) {
-      this._erreur.set('Tapez au moins 2 lettres.');
-      return;
+  /** Un filtre changé avant l'arrivée de l'accueil ne le redemande pas. */
+  private async lireAccueil(): Promise<void> {
+    this.accueilEnCours = true;
+    try {
+      await this.lire(null, this.api.accueil(), (a) => this._accueil.set(a));
+    } finally {
+      this.accueilEnCours = false;
     }
-    await this.appliquer({ ...this._criteres(), q: texte || undefined });
   }
 
-  /** Un rayon (type d'activité) ; le même rayon ou null le retire. */
-  async choisirRayon(code: string | null): Promise<void> {
-    await this.appliquer({ ...this._criteres(), rayon: code && code !== this._criteres().rayon ? code : undefined });
-  }
-
-  async effacer(): Promise<void> {
-    await this.appliquer({});
+  /** Message de la page (saisie refusée avant tout envoi). */
+  signaler(message: string | null): void {
+    this._erreur.set(message);
   }
 
   /** L'onglet Boutiques n'est lu qu'à sa première ouverture. */
@@ -190,11 +189,6 @@ export class MarcheStore {
     } else if (this._suivanteBoutiques()) {
       await this.lireBoutiques(this.generation);
     }
-  }
-
-  private async appliquer(c: CriteresMarche): Promise<void> {
-    this._criteres.set(c);
-    await this.relancer();
   }
 
   private async relancer(): Promise<void> {

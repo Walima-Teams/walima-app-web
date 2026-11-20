@@ -43,11 +43,71 @@ export interface ProduitTrouve {
   commerce: CommerceCarte;
 }
 
-/** Ce que l'acheteur a demandé (35.6) ; les autres filtres viendront en 35.7. */
+/** Tris du serveur (`TRIS` de `marche.ts`, 35.5). */
+export const TRIS = ['pertinence', 'nouveautes', 'prix_croissant', 'prix_decroissant'] as const;
+export type TriMarche = (typeof TRIS)[number];
+
+/** Ce que l'acheteur a demandé (35.6, filtres et tri 35.7). Mêmes noms que dans l'adresse et chez le serveur. */
 export interface CriteresMarche {
   q?: string;
   /** Rayon = type d'activité du commerce. */
   rayon?: string;
+  prixMin?: number;
+  prixMax?: number;
+  commune?: string;
+  marche?: string;
+  taille?: string;
+  couleur?: string;
+  /** « Livre chez moi » : le commerce a la livraison active. */
+  livre?: boolean;
+  promo?: boolean;
+  tri?: TriMarche;
+}
+
+/** Ce que la liste des boutiques accepte (`FiltresBoutiquesDto`) ; le serveur refuse tout autre champ. */
+const CHAMPS_BOUTIQUES = ['q', 'rayon', 'commune', 'marche', 'livre'] as const;
+/** Bornes du serveur (`RechercheProduitsDto`) : au-delà, il refuserait la demande. */
+const PRIX_MAX = 1_000_000_000;
+const LONGUEURS = { q: 60, commune: 100, marche: 100, taille: 30, couleur: 30 } as const;
+
+/** Les critères dans un ordre fixe : sert à l'adresse ET à comparer deux demandes. */
+export function adresseDe(c: CriteresMarche): Record<string, string> {
+  const a: Record<string, string> = {};
+  for (const k of ['q', 'rayon', 'prixMin', 'prixMax', 'commune', 'marche', 'taille', 'couleur', 'tri'] as const) {
+    const v = c[k];
+    if (v != null && v !== '') a[k] = String(v);
+  }
+  if (c.livre) a['livre'] = '1';
+  if (c.promo) a['promo'] = '1';
+  return a;
+}
+
+/**
+ * Lien partagé ou modifié à la main : on ne garde que ce que le serveur
+ * accepte (sinon toute la liste tomberait en erreur).
+ */
+export function criteresDeAdresse(p: { get(k: string): string | null }, rayons: readonly string[]): CriteresMarche {
+  const c: CriteresMarche = {};
+  for (const k of Object.keys(LONGUEURS) as (keyof typeof LONGUEURS)[]) {
+    const v = p.get(k)?.trim().replace(/\s+/g, ' ');
+    if (v && v.length <= LONGUEURS[k] && (k !== 'q' || v.length >= 2)) c[k] = v;
+  }
+  const rayon = p.get('rayon');
+  if (rayon && rayons.includes(rayon)) c.rayon = rayon;
+  for (const k of ['prixMin', 'prixMax'] as const) {
+    const v = p.get(k);
+    if (v && /^\d{1,10}$/.test(v) && Number(v) <= PRIX_MAX) c[k] = Number(v);
+  }
+  if (p.get('livre') === '1') c.livre = true;
+  if (p.get('promo') === '1') c.promo = true;
+  const tri = p.get('tri') as TriMarche | null;
+  if (tri && TRIS.includes(tri)) c.tri = tri;
+  return c;
+}
+
+/** Ce qui vaut aussi pour les boutiques : le lieu, le rayon, la livraison, la recherche. */
+export function lieuDe(c: CriteresMarche): CriteresMarche {
+  return Object.fromEntries(CHAMPS_BOUTIQUES.filter((k) => c[k] != null).map((k) => [k, c[k]]));
 }
 
 export interface ResultatRecherche {
@@ -72,10 +132,7 @@ export interface AccueilMarche {
 }
 
 function parametres(c: CriteresMarche, page: number): HttpParams {
-  let p = new HttpParams().set('page', page);
-  if (c.q) p = p.set('q', c.q);
-  if (c.rayon) p = p.set('rayon', c.rayon);
-  return p;
+  return new HttpParams({ fromObject: { ...adresseDe(c), page } });
 }
 
 /** La part d'un commerce ; le serveur relit prix, zone et frais. */
@@ -122,7 +179,7 @@ export class MarcheApi {
 
   boutiques(c: CriteresMarche, page: number): Observable<ResultatBoutiques> {
     return this.http
-      .get<Enveloppe<ResultatBoutiques>>(`${API}/merchants/marche/boutiques`, { params: parametres(c, page) })
+      .get<Enveloppe<ResultatBoutiques>>(`${API}/merchants/marche/boutiques`, { params: parametres(lieuDe(c), page) })
       .pipe(map((r) => r.data));
   }
 

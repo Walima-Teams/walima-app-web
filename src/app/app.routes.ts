@@ -41,6 +41,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/marche/presentation/marche-page').then((m) => m.MarchePage),
   },
   {
+    path: 'marche/boutiques',
+    loadComponent: () => import('./features/marche/presentation/boutiques-page').then((m) => m.BoutiquesPage),
+  },
+  {
     path: 'marche/panier/:id',
     loadComponent: () =>
       import('./features/marche/presentation/panier-suivi-page').then((m) => m.PanierSuiviPage),

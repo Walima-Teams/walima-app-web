@@ -136,7 +136,8 @@ describe('MarcheStore', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     const store = TestBed.inject(MarcheStore);
     const http = TestBed.inject(HttpTestingController);
-    const c = store.rechercher(' robe ');
+    const c = store.ouvrir({ q: 'robe' });
+    http.expectOne(`${API}/merchants/marche/accueil`).flush(env({ rayons: [], misesEnAvant: [] }));
     const r1 = http.expectOne(vers(PRODUITS));
     expect(params(r1.request)).toEqual({ q: 'robe', page: '1' });
     r1.flush(pageProduits(1, ['a', 'b'], 30, true));
@@ -165,17 +166,14 @@ describe('MarcheStore', () => {
     expect(store.boutiques().map((b) => b.id)).toEqual(['b1', 'b2', 'b3']);
   });
 
-  it('rayon, effacer, une lettre ; une réponse dépassée est jetée', async () => {
+  it('critères changés : une réponse dépassée est jetée ; mêmes critères : rien relu ; tri seul = pas un filtre', async () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     const store = TestBed.inject(MarcheStore);
     const http = TestBed.inject(HttpTestingController);
-    await store.rechercher('r');
-    expect(store.erreur()).toContain('2 lettres');
-    http.expectNone(vers(PRODUITS));
-
-    const lente = store.rechercher('robe');
+    const lente = store.ouvrir({ q: 'robe' });
+    http.expectOne(`${API}/merchants/marche/accueil`).flush(env({ rayons: [], misesEnAvant: [] }));
     const ancienne = http.expectOne(vers(PRODUITS));
-    const rayon = store.choisirRayon('textile');
+    const rayon = store.ouvrir({ q: 'robe', rayon: 'textile' });
     const neuve = http.expectOne(vers(PRODUITS));
     expect(params(neuve.request)).toEqual({ q: 'robe', rayon: 'textile', page: '1' });
     neuve.flush(pageProduits(1, ['neuf'], 1));
@@ -184,16 +182,40 @@ describe('MarcheStore', () => {
     expect(store.resultats().map((p) => p.id)).toEqual(['neuf']);
     expect(store.totaux()?.produits).toBe(1);
 
-    // Le même rayon le retire ; « Effacer les filtres » enlève tout.
-    const sans = store.choisirRayon('textile');
-    expect(params(http.expectOne(vers(PRODUITS)).request)).toEqual({ q: 'robe', page: '1' });
-    void sans;
-    const e = store.effacer();
-    const r = http.expectOne(vers(PRODUITS));
-    expect(params(r.request)).toEqual({ page: '1' });
-    r.flush(pageProduits(1, [], 0));
-    await e;
+    await store.ouvrir({ rayon: 'textile', q: 'robe' });
+    http.expectNone(vers(PRODUITS));
+
+    const t = store.ouvrir({ tri: 'prix_croissant' });
+    http.expectOne(vers(PRODUITS)).flush(pageProduits(1, [], 0));
+    await t;
     expect(store.filtre()).toBe(false);
+    // L'accueil n'a été demandé qu'une fois.
+    http.verify();
+  });
+
+  it('chaque filtre et le tri partent au serveur ; les boutiques ne reçoivent que lieu, rayon, livraison, recherche', async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const store = TestBed.inject(MarcheStore);
+    const http = TestBed.inject(HttpTestingController);
+    const tout = {
+      q: 'robe', rayon: 'textile', prixMin: 5000, prixMax: 90_000, commune: 'Kaloum', marche: 'Madina',
+      taille: '38', couleur: 'Rouge', livre: true, promo: true, tri: 'prix_decroissant' as const,
+    };
+    const o = store.ouvrir(tout);
+    http.expectOne(`${API}/merchants/marche/accueil`).flush(env({ rayons: [], misesEnAvant: [] }));
+    const r = http.expectOne(vers(PRODUITS));
+    expect(params(r.request)).toEqual({
+      q: 'robe', rayon: 'textile', prixMin: '5000', prixMax: '90000', commune: 'Kaloum', marche: 'Madina',
+      taille: '38', couleur: 'Rouge', livre: '1', promo: '1', tri: 'prix_decroissant', page: '1',
+    });
+    r.flush(pageProduits(1, ['a'], 1));
+    await o;
+    expect(store.filtre()).toBe(true);
+    const b = store.changerOnglet('boutiques');
+    const rb = http.expectOne(vers(BOUTIQUES));
+    expect(params(rb.request)).toEqual({ q: 'robe', rayon: 'textile', commune: 'Kaloum', marche: 'Madina', livre: '1', page: '1' });
+    rb.flush(env({ page: 1, suivante: false, total: 0, boutiques: [] }));
+    await b;
   });
 
   it('première page des boutiques perdue : rouvrir l’onglet la redemande', async () => {
