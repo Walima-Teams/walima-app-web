@@ -15,6 +15,21 @@ export interface CommerceMarche {
   livraison: { zones: ZoneLivraison[] } | null;
 }
 
+/** 35.5 : le commerce tel que le marché le montre (note sur 5, badge Pro). */
+export interface CommerceCarte extends CommerceMarche {
+  note: number;
+  avis: number;
+  pro: boolean;
+  certifiee: boolean;
+}
+
+/** Une boutique du héros ou de l'onglet Boutiques (35.5). */
+export interface BoutiqueMarche extends CommerceCarte {
+  activite: string;
+  marche: string | null;
+  couverture: string | null;
+}
+
 export interface ProduitTrouve {
   id: string;
   nom: string;
@@ -25,13 +40,42 @@ export interface ProduitTrouve {
   aPartirDe?: number;
   enRupture: boolean;
   photo: string | null;
-  commerce: CommerceMarche;
+  commerce: CommerceCarte;
+}
+
+/** Ce que l'acheteur a demandé (35.6) ; les autres filtres viendront en 35.7. */
+export interface CriteresMarche {
+  q?: string;
+  /** Rayon = type d'activité du commerce. */
+  rayon?: string;
 }
 
 export interface ResultatRecherche {
   page: number;
   suivante: boolean;
+  /** Nombre de produits et de boutiques pour les onglets. */
+  total: number;
+  totalBoutiques: number;
   produits: ProduitTrouve[];
+}
+
+export interface ResultatBoutiques {
+  page: number;
+  suivante: boolean;
+  total: number;
+  boutiques: BoutiqueMarche[];
+}
+
+export interface AccueilMarche {
+  rayons: { code: string; produits: number }[];
+  misesEnAvant: BoutiqueMarche[];
+}
+
+function parametres(c: CriteresMarche, page: number): HttpParams {
+  let p = new HttpParams().set('page', page);
+  if (c.q) p = p.set('q', c.q);
+  if (c.rayon) p = p.set('rayon', c.rayon);
+  return p;
 }
 
 /** La part d'un commerce ; le serveur relit prix, zone et frais. */
@@ -70,11 +114,20 @@ export interface PanierPaye {
 export class MarcheApi {
   private readonly http = inject(HttpClient);
 
-  rechercher(q: string, page: number): Observable<ResultatRecherche> {
-    const params = new HttpParams().set('q', q).set('page', page);
+  rechercher(c: CriteresMarche, page: number): Observable<ResultatRecherche> {
     return this.http
-      .get<Enveloppe<ResultatRecherche>>(`${API}/merchants/marche/produits`, { params })
+      .get<Enveloppe<ResultatRecherche>>(`${API}/merchants/marche/produits`, { params: parametres(c, page) })
       .pipe(map((r) => r.data));
+  }
+
+  boutiques(c: CriteresMarche, page: number): Observable<ResultatBoutiques> {
+    return this.http
+      .get<Enveloppe<ResultatBoutiques>>(`${API}/merchants/marche/boutiques`, { params: parametres(c, page) })
+      .pipe(map((r) => r.data));
+  }
+
+  accueil(): Observable<AccueilMarche> {
+    return this.http.get<Enveloppe<AccueilMarche>>(`${API}/merchants/marche/accueil`).pipe(map((r) => r.data));
   }
 
   commander(d: DemandePanier): Observable<PanierPaye> {

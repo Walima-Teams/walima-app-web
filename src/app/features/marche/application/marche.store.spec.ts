@@ -3,16 +3,25 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { API } from '../../../core/auth/auth.service';
-import { CommerceMarche, ProduitTrouve } from '../data-access/marche.api';
+import { HttpRequest } from '@angular/common/http';
+import { BoutiqueMarche, CommerceCarte, CommerceMarche, ProduitTrouve } from '../data-access/marche.api';
 import { COMMERCES_MAX, MarcheStore } from './marche.store';
 
 const env = (data: unknown) => ({ statusCode: 201, message: 'ok', data });
 const URL = `${API}/merchants/marche/paniers`;
-const awa: CommerceMarche = { id: 'm1', nom: 'Boutique Awa', commune: null, quartier: null, livraison: null };
-const sow: CommerceMarche = { id: 'm2', nom: 'Épicerie Sow', commune: 'Kaloum', quartier: null, livraison: { zones: [{ nom: 'Kaloum', prix: 7777 }] } };
+const PRODUITS = `${API}/merchants/marche/produits`;
+const BOUTIQUES = `${API}/merchants/marche/boutiques`;
+const awa: CommerceCarte = { id: 'm1', nom: 'Boutique Awa', commune: null, quartier: null, livraison: null, note: 4.5, avis: 2, pro: true, certifiee: false };
+const sow: CommerceCarte = { id: 'm2', nom: 'Épicerie Sow', commune: 'Kaloum', quartier: null, livraison: { zones: [{ nom: 'Kaloum', prix: 7777 }] }, note: 0, avis: 0, pro: false, certifiee: false };
 const produit = (id: string, prix: number, commerce: CommerceMarche = awa): ProduitTrouve => ({
-  id, nom: id, prix, remise: null, prixRemise: prix, enRupture: false, photo: null, commerce,
+  id, nom: id, prix, remise: null, prixRemise: prix, enRupture: false, photo: null, commerce: { ...awa, ...commerce },
 });
+const boutique = (id: string): BoutiqueMarche => ({ ...awa, id, activite: 'textile', marche: null, couverture: null });
+/** Une page de produits : `n` produits, `total` et `totalBoutiques` pour les onglets. */
+const pageProduits = (page: number, ids: string[], total: number, suivante = false) =>
+  env({ page, suivante, total, totalBoutiques: 3, produits: ids.map((id) => produit(id, 1000)) });
+const vers = (url: string) => (r: HttpRequest<unknown>) => r.url === url;
+const params = (r: HttpRequest<unknown>) => Object.fromEntries(r.params.keys().map((k) => [k, r.params.get(k)]));
 const panier = { id: 'c1', reference: 'PAN_1', statut: 'en_attente', montant: 0, paymentUrl: 'https://pay/1', message: null, commandes: [] };
 
 function monter() {
@@ -104,6 +113,102 @@ describe('MarcheStore', () => {
     http.expectOne(URL).flush({ code: 'FRAIS_CHANGES', prix: 9000, merchantId: 'm2', message: 'Le prix a changé' }, { status: 400, statusText: 'Bad Request' });
     expect(await p2).toBeNull();
     expect(store.total()).toBe(99_999 + 9000);
+  });
+
+  it('arrivée : rayons, mises en avant et nouveautés, lus une seule fois', async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const store = TestBed.inject(MarcheStore);
+    const http = TestBed.inject(HttpTestingController);
+    const o = store.ouvrir();
+    http.expectOne(`${API}/merchants/marche/accueil`).flush(env({ rayons: [{ code: 'textile', produits: 4 }], misesEnAvant: [boutique('b1')] }));
+    const r = http.expectOne(vers(PRODUITS));
+    expect(params(r.request)).toEqual({ page: '1' });
+    r.flush(pageProduits(1, ['a', 'b'], 2));
+    await o;
+    expect(store.accueil()?.misesEnAvant.map((b) => b.id)).toEqual(['b1']);
+    expect(store.totaux()).toEqual({ produits: 2, boutiques: 3 });
+    expect(store.filtre()).toBe(false);
+    await store.ouvrir();
+    http.verify();
+  });
+
+  it('recherche « robe » : deux onglets comptés ; Voir plus ajoute ; Boutiques lu à la première ouverture', async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const store = TestBed.inject(MarcheStore);
+    const http = TestBed.inject(HttpTestingController);
+    const c = store.rechercher(' robe ');
+    const r1 = http.expectOne(vers(PRODUITS));
+    expect(params(r1.request)).toEqual({ q: 'robe', page: '1' });
+    r1.flush(pageProduits(1, ['a', 'b'], 30, true));
+    await c;
+    expect(store.totaux()).toEqual({ produits: 30, boutiques: 3 });
+
+    const s = store.suite();
+    const r2 = http.expectOne(vers(PRODUITS));
+    expect(params(r2.request)).toEqual({ q: 'robe', page: '2' });
+    r2.flush(pageProduits(2, ['c'], 30));
+    await s;
+    expect(store.resultats().map((p) => p.id)).toEqual(['a', 'b', 'c']);
+    expect(store.suivante()).toBe(false);
+
+    const o = store.changerOnglet('boutiques');
+    const b1 = http.expectOne(vers(BOUTIQUES));
+    expect(params(b1.request)).toEqual({ q: 'robe', page: '1' });
+    b1.flush(env({ page: 1, suivante: true, total: 3, boutiques: [boutique('b1'), boutique('b2')] }));
+    await o;
+    await store.changerOnglet('produits');
+    await store.changerOnglet('boutiques');
+    http.expectNone(vers(BOUTIQUES));
+    const s2 = store.suite();
+    http.expectOne(vers(BOUTIQUES)).flush(env({ page: 2, suivante: false, total: 3, boutiques: [boutique('b3')] }));
+    await s2;
+    expect(store.boutiques().map((b) => b.id)).toEqual(['b1', 'b2', 'b3']);
+  });
+
+  it('rayon, effacer, une lettre ; une réponse dépassée est jetée', async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const store = TestBed.inject(MarcheStore);
+    const http = TestBed.inject(HttpTestingController);
+    await store.rechercher('r');
+    expect(store.erreur()).toContain('2 lettres');
+    http.expectNone(vers(PRODUITS));
+
+    const lente = store.rechercher('robe');
+    const ancienne = http.expectOne(vers(PRODUITS));
+    const rayon = store.choisirRayon('textile');
+    const neuve = http.expectOne(vers(PRODUITS));
+    expect(params(neuve.request)).toEqual({ q: 'robe', rayon: 'textile', page: '1' });
+    neuve.flush(pageProduits(1, ['neuf'], 1));
+    ancienne.flush(pageProduits(1, ['vieux'], 9));
+    await Promise.all([lente, rayon]);
+    expect(store.resultats().map((p) => p.id)).toEqual(['neuf']);
+    expect(store.totaux()?.produits).toBe(1);
+
+    // Le même rayon le retire ; « Effacer les filtres » enlève tout.
+    const sans = store.choisirRayon('textile');
+    expect(params(http.expectOne(vers(PRODUITS)).request)).toEqual({ q: 'robe', page: '1' });
+    void sans;
+    const e = store.effacer();
+    const r = http.expectOne(vers(PRODUITS));
+    expect(params(r.request)).toEqual({ page: '1' });
+    r.flush(pageProduits(1, [], 0));
+    await e;
+    expect(store.filtre()).toBe(false);
+  });
+
+  it('première page des boutiques perdue : rouvrir l’onglet la redemande', async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const store = TestBed.inject(MarcheStore);
+    const http = TestBed.inject(HttpTestingController);
+    const o = store.changerOnglet('boutiques');
+    http.expectOne(vers(BOUTIQUES)).error(new ProgressEvent('error'), { status: 0 });
+    await o;
+    expect(store.erreur()).toBeTruthy();
+    const o2 = store.changerOnglet('boutiques');
+    http.expectOne(vers(BOUTIQUES)).flush(env({ page: 1, suivante: false, total: 1, boutiques: [boutique('b1')] }));
+    await o2;
+    expect(store.boutiques()).toHaveLength(1);
+    expect(store.erreur()).toBeNull();
   });
 
   it('panier gardé dans le navigateur ; au plus 10 commerces', () => {

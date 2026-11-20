@@ -1,13 +1,23 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 import { messageDErreur } from '../../../shared/message-erreur';
 import { QUANTITE_MAX } from '../../commande-publique/application/commande.store';
 import { Destinataire, ModeCommande, champsDestinataire } from '../../commande-publique/data-access/commande.api';
-import { CommerceMarche, MarcheApi, PanierPaye, PartDemande, ProduitTrouve } from '../data-access/marche.api';
+import {
+  AccueilMarche,
+  BoutiqueMarche,
+  CommerceMarche,
+  CriteresMarche,
+  MarcheApi,
+  PanierPaye,
+  PartDemande,
+  ProduitTrouve,
+} from '../data-access/marche.api';
 
 /** Le serveur refuse au-delà (`MAX_COMMERCES_PANIER`). */
 export const COMMERCES_MAX = 10;
+export type OngletMarche = 'produits' | 'boutiques';
 const CLE_STOCKAGE = 'walima_marche_panier';
 
 export interface LigneMarche {
@@ -90,23 +100,39 @@ function relirePanier(): PartPanier[] {
 @Injectable({ providedIn: 'root' })
 export class MarcheStore {
   private readonly api = inject(MarcheApi);
+  private readonly _criteres = signal<CriteresMarche>({});
+  private readonly _onglet = signal<OngletMarche>('produits');
   private readonly _resultats = signal<ProduitTrouve[]>([]);
-  private readonly _cherche = signal<string | null>(null);
   private readonly _suivante = signal(false);
-  private readonly _chargement = signal(false);
+  private readonly _boutiques = signal<BoutiqueMarche[]>([]);
+  private readonly _suivanteBoutiques = signal(false);
+  private readonly _totaux = signal<{ produits: number; boutiques: number } | null>(null);
+  private readonly _accueil = signal<AccueilMarche | null>(null);
+  private readonly _enCours = signal(0);
   private readonly _parts = signal<PartPanier[]>(relirePanier());
   private readonly _choix = signal<Record<string, ChoixPart>>({});
   private readonly _panier = signal<PanierPaye | null>(null);
   private readonly _erreur = signal<string | null>(null);
   private readonly _occupe = signal(false);
-  private page = 1;
+  /** Dernière page reçue de chaque onglet (0 = rien encore). */
+  private page = 0;
+  private pageBoutiques = 0;
+  private boutiquesDemandees = false;
+  /** Change à chaque nouvelle demande : une réponse d'une demande d'avant est jetée. */
+  private generation = 0;
   private cle: string | null = null;
   private empreinte: string | null = null;
 
+  readonly criteres = this._criteres.asReadonly();
+  readonly onglet = this._onglet.asReadonly();
   readonly resultats = this._resultats.asReadonly();
-  readonly cherche = this._cherche.asReadonly();
   readonly suivante = this._suivante.asReadonly();
-  readonly chargement = this._chargement.asReadonly();
+  readonly boutiques = this._boutiques.asReadonly();
+  readonly suivanteBoutiques = this._suivanteBoutiques.asReadonly();
+  readonly totaux = this._totaux.asReadonly();
+  readonly accueil = this._accueil.asReadonly();
+  readonly chargement = computed(() => this._enCours() > 0);
+  readonly filtre = computed(() => !!(this._criteres().q || this._criteres().rayon));
   readonly parts = this._parts.asReadonly();
   readonly choix = this._choix.asReadonly();
   readonly panier = this._panier.asReadonly();
@@ -118,39 +144,110 @@ export class MarcheStore {
   /** Une adresse n'est demandée que si au moins un commerce livre. */
   readonly livraisonDemandee = computed(() => this._parts().some((p) => choixDe(p, this._choix()).mode === 'livraison'));
 
+  /**
+   * Arrivée sur la page (35.6) : rayons et boutiques mises en avant, et les
+   * produits (nouveautés sans recherche). Ce qui est déjà là n'est pas relu.
+   */
+  async ouvrir(): Promise<void> {
+    // Décidé avant de lancer : la lecture de l'accueil met déjà `chargement` à vrai.
+    const lister = !this._totaux() && !this.chargement();
+    await Promise.all([
+      this._accueil() ? null : this.lire(null, this.api.accueil(), (a) => this._accueil.set(a)),
+      lister ? this.relancer() : null,
+    ]);
+  }
+
+  /** Recherche vide = tous les produits (le rayon choisi reste). */
   async rechercher(q: string): Promise<void> {
     const texte = q.trim();
-    if (texte.length < 2) {
+    if (texte.length === 1) {
       this._erreur.set('Tapez au moins 2 lettres.');
       return;
     }
-    this.page = 1;
-    this._cherche.set(texte);
-    this._resultats.set([]);
-    await this.lire(texte);
+    await this.appliquer({ ...this._criteres(), q: texte || undefined });
   }
 
-  /** La page suivante, ajoutée sous les résultats. */
+  /** Un rayon (type d'activité) ; le même rayon ou null le retire. */
+  async choisirRayon(code: string | null): Promise<void> {
+    await this.appliquer({ ...this._criteres(), rayon: code && code !== this._criteres().rayon ? code : undefined });
+  }
+
+  async effacer(): Promise<void> {
+    await this.appliquer({});
+  }
+
+  /** L'onglet Boutiques n'est lu qu'à sa première ouverture. */
+  async changerOnglet(o: OngletMarche): Promise<void> {
+    this._onglet.set(o);
+    if (o === 'boutiques' && !this.boutiquesDemandees) await this.lireBoutiques(this.generation);
+  }
+
+  /** « Voir plus » : les 24 suivants de l'onglet ouvert, ajoutés en dessous. */
   async suite(): Promise<void> {
-    const q = this._cherche();
-    if (!q || !this._suivante() || this._chargement()) return;
-    this.page++;
-    await this.lire(q);
+    if (this.chargement()) return;
+    if (this._onglet() === 'produits') {
+      if (this._suivante()) await this.lireProduits(this.generation);
+    } else if (this._suivanteBoutiques()) {
+      await this.lireBoutiques(this.generation);
+    }
   }
 
-  private async lire(q: string): Promise<void> {
-    this._chargement.set(true);
+  private async appliquer(c: CriteresMarche): Promise<void> {
+    this._criteres.set(c);
+    await this.relancer();
+  }
+
+  private async relancer(): Promise<void> {
+    const gen = ++this.generation;
+    this.page = 0;
+    this.pageBoutiques = 0;
+    this.boutiquesDemandees = false;
+    this._resultats.set([]);
+    this._boutiques.set([]);
+    this._suivante.set(false);
+    this._suivanteBoutiques.set(false);
+    this._totaux.set(null);
+    await Promise.all([this.lireProduits(gen), this._onglet() === 'boutiques' ? this.lireBoutiques(gen) : null]);
+  }
+
+  private async lireProduits(gen: number): Promise<void> {
+    await this.lire(gen, this.api.rechercher(this._criteres(), this.page + 1), (r) => {
+      this.page = r.page;
+      this._resultats.update((l) => [...l, ...r.produits]);
+      this._suivante.set(r.suivante);
+      this._totaux.set({ produits: r.total, boutiques: r.totalBoutiques });
+    });
+  }
+
+  private async lireBoutiques(gen: number): Promise<void> {
+    this.boutiquesDemandees = true;
+    const ok = await this.lire(gen, this.api.boutiques(this._criteres(), this.pageBoutiques + 1), (r) => {
+      this.pageBoutiques = r.page;
+      this._boutiques.update((l) => [...l, ...r.boutiques]);
+      this._suivanteBoutiques.set(r.suivante);
+    });
+    // Première page perdue : rouvrir l'onglet la redemande.
+    if (!ok) this.boutiquesDemandees = this.pageBoutiques > 0;
+  }
+
+  /**
+   * Rend false seulement si la demande en cours a échoué (message dans `erreur`).
+   * `gen` null : ne dépend pas des critères (accueil), jamais périmée.
+   */
+  private async lire<T>(gen: number | null, requete: Observable<T>, recu: (r: T) => void): Promise<boolean> {
+    const aJour = () => gen === null || gen === this.generation;
+    this._enCours.update((n) => n + 1);
     this._erreur.set(null);
     try {
-      const r = await firstValueFrom(this.api.rechercher(q, this.page));
-      // Une recherche plus récente a été lancée entre-temps : on ignore celle-ci.
-      if (this._cherche() !== q) return;
-      this._resultats.set([...this._resultats(), ...r.produits]);
-      this._suivante.set(r.suivante);
+      const r = await firstValueFrom(requete);
+      if (aJour()) recu(r);
+      return true;
     } catch (e) {
+      if (!aJour()) return true;
       this._erreur.set(messageDErreur(e));
+      return false;
     } finally {
-      this._chargement.set(false);
+      this._enCours.update((n) => n - 1);
     }
   }
 
@@ -162,7 +259,8 @@ export class MarcheStore {
     return 0;
   }
 
-  ajouter(p: ProduitTrouve): void {
+  /** Le panier ne garde du commerce que ce qu'il faut pour la livraison (pas la note). */
+  ajouter(p: Omit<ProduitTrouve, 'commerce'> & { commerce: CommerceMarche }): void {
     const parts = this._parts();
     const part = parts.find((x) => x.commerce.id === p.commerce.id);
     if (!part && parts.length >= COMMERCES_MAX) {
