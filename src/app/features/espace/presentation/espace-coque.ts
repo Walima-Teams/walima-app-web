@@ -23,8 +23,7 @@ interface Groupe {
   entrees: Entree[];
 }
 
-// Second panneau « Mon commerce » (30.17) : ordre du PRD variantes-marché (35.8) ; Fichier clients et Promotions
-// arrivent avec leurs tâches (35.9, 35.13).
+// Second panneau « Mon commerce » (30.17) : ordre du PRD variantes-marché (35.8) ; Promotions arrive avec 35.13.
 export const GROUPES_COMMERCE: Groupe[] = [
   {
     titre: 'Vente',
@@ -38,6 +37,7 @@ export const GROUPES_COMMERCE: Groupe[] = [
   {
     titre: 'Clients',
     entrees: [
+      { chemin: '/espace/clients', libelle: 'Fichier clients', icone: 'tontines' },
       { chemin: '/espace/avis', libelle: 'Avis', icone: 'fidelite' },
       { chemin: '/espace/reclamations', libelle: 'Réclamations', icone: 'admin' },
       { chemin: '/espace/fidelite', libelle: 'Fidélité', icone: 'fidelite' },

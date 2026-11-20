@@ -22,14 +22,14 @@ describe('menu Mon commerce (30.17)', () => {
   });
 
   it('rend tous les groupes quand la recherche est vide et aucun quand rien ne correspond', () => {
-    expect(filtrerGroupes('').map((g) => g.entrees.length)).toEqual([4, 3, 3]);
+    expect(filtrerGroupes('').map((g) => g.entrees.length)).toEqual([4, 4, 3]);
     expect(filtrerGroupes('zzz')).toEqual([]);
   });
 
   it('suit l’ordre du PRD (35.8) : Notifications fusionnée dans Alertes', () => {
     expect(filtrerGroupes('').map((g) => [g.titre, g.entrees.map((e) => e.libelle)])).toEqual([
       ['Vente', ['Mon commerce', 'Mon catalogue', 'Commandes', 'Mes ventes']],
-      ['Clients', ['Avis', 'Réclamations', 'Fidélité']],
+      ['Clients', ['Fichier clients', 'Avis', 'Réclamations', 'Fidélité']],
       ['Compte', ['Mon dossier', 'Pro', 'Alertes']],
     ]);
   });

@@ -123,6 +123,12 @@ export const routes: Routes = [
           import('./features/ventes/presentation/ventes-page').then((m) => m.VentesPage),
       },
       {
+        path: 'clients',
+        canActivate: [marchandGuard],
+        loadComponent: () =>
+          import('./features/clients/presentation/clients-page').then((m) => m.ClientsPage),
+      },
+      {
         path: 'commandes',
         canActivate: [marchandGuard],
         loadComponent: () =>
