@@ -17,28 +17,39 @@ import { PanierMarche } from './panier-marche';
   selector: 'app-marche-page',
   imports: [RouterLink, PanierMarche, CarteProduitMarche, CarteBoutiqueMarche],
   styles: `
-    :host { display: block; min-height: 100vh; background: var(--wl-fond); }
-    .haut { background: var(--wl-surface); border-bottom: 1px solid var(--wl-bordure); }
-    .haut > div, .mh-in, main { width: min(100% - 2rem, 64rem); margin: 0 auto; }
-    .haut > div { padding: .9rem 0; }
-    .haut img { height: 2rem; display: block; }
-    .mh-heros { position: relative; overflow: hidden; color: #fff; background: radial-gradient(60% 80% at 85% 10%, rgb(27 68 188 / .6), transparent 70%), radial-gradient(40% 60% at 5% 100%, rgb(240 160 48 / .18), transparent 70%), #16306B; }
-    .mh-in { padding: 3.5rem 0 3rem; }
-    h1 { margin: 0 0 .6rem; font-size: clamp(2.1rem, 4.3vw, 3.9rem); font-weight: 700; line-height: 1.1; text-transform: uppercase; color: #fff; }
-    .mh-sous { max-width: 44rem; margin: 0 0 1.75rem; line-height: 1.65; color: var(--wl-bleu-pale); }
-    .mh-recherche { display: flex; gap: .75rem; align-items: flex-end; max-width: 44rem; }
-    .mh-recherche .wl-champ { flex: 1; margin: 0; }
-    .mh-recherche .wl-label { color: #fff; }
-    .mh-recherche .wl-btn { flex: none; }
-    .mh-rayons { list-style: none; display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.5rem 0 0; padding: 0; }
-    .mh-rayons button { display: inline-flex; align-items: center; gap: .45rem; padding: .45rem .9rem; font: inherit; font-size: .875rem; font-weight: 600; color: #fff; background: rgb(255 255 255 / .08); border: 1px solid rgb(255 255 255 / .35); border-radius: 999px; cursor: pointer; transition: background .2s, color .2s; }
-    .mh-rayons button:hover { background: rgb(255 255 255 / .18); }
-    .mh-rayons button[aria-pressed='true'] { color: var(--wl-nuit); background: #fff; border-color: #fff; }
-    .mh-rayons button:focus-visible { outline: 3px solid var(--wl-or); outline-offset: 2px; }
+    :host { display: block; min-height: 100vh; background: #fff; }
+    .mh-in, .mh-corps { width: min(100% - 2rem, 64rem); margin: 0 auto; }
+    /* Héros au modèle de l'accueil (vitrine-page.ts) : navbar du gabarit posée dessus, photo à droite fondue dans le bleu */
+    .mh-heros { position: relative; overflow: hidden; display: flex; align-items: center; min-height: clamp(30rem, 48vw, 44rem); padding: 6.5rem 0 4rem; color: #fff; background: radial-gradient(60% 90% at 85% 40%, rgb(27 68 188 / .75), transparent 70%), var(--wl-nuit); }
+    /* Photo en portrait : un calque à droite fondu par un masque (un fond « auto 100% » laissait un bord net) */
+    .mh-heros::before { content: ''; position: absolute; inset: 0 0 0 auto; width: min(62%, 54rem); background: url('/photos/marche-hero.jpg') center / cover no-repeat; -webkit-mask-image: linear-gradient(90deg, transparent, #000 55%); mask-image: linear-gradient(90deg, transparent, #000 55%); pointer-events: none; }
+    .mh-in { position: relative; z-index: 1; }
+    .mh-texte { max-width: 44rem; }
+    .mh-puce { display: inline-flex; align-items: center; gap: .5rem; margin-bottom: .75rem; padding: .3rem .8rem; font-size: .6875rem; background: rgb(255 255 255 / .12); border-radius: 999px; }
+    .mh-puce i { width: .45rem; height: .45rem; border-radius: 50%; background: var(--wl-or); }
+    h1 { margin: 0; font-size: clamp(1.9rem, 4.3vw, 3.9rem); font-weight: 700; line-height: 1.06; text-transform: uppercase; color: #fff; }
+    h1 em { font-style: normal; color: var(--wl-or); }
+    .mh-sous { max-width: 29rem; margin: 1.25rem 0 1.5rem; font-size: .9375rem; line-height: 1.6; color: rgb(255 255 255 / .7); }
+    /* Recherche au modèle exact de la FAQ (vitrine-faq.ts, .aide et .recherche) */
+    .mh-aide { position: relative; margin: 1.5rem 0 2.25rem; padding: 3.5rem 1.5rem 3rem; text-align: center; color: var(--wl-nuit); background: #f4f6fb; border-radius: 1.5rem; }
+    .mh-logo { position: absolute; top: -1.5rem; left: 50%; transform: translateX(-50%); padding: .5rem 1.4rem; background: #fff; border-radius: 999px; }
+    .mh-logo img { display: block; height: 2rem; }
+    .mh-aide h2 { margin: 0 0 1.5rem; font-size: clamp(1.6rem, 3.2vw, 2rem); font-weight: 700; color: var(--wl-nuit); }
+    .mh-recherche { max-width: 26rem; margin-inline: auto; }
+    .mh-recherche label { display: block; position: relative; }
+    .mh-recherche svg { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: #6b7a9e; }
+    .mh-recherche input { width: 100%; height: auto; box-sizing: border-box; margin: 0; padding: .9rem 1rem .9rem 2.7rem; font: inherit; font-size: .875rem; color: var(--wl-nuit); background: #fff; border: 1px solid transparent; border-radius: .6rem; box-shadow: 0 4px 16px rgb(22 48 107 / .08); }
+    .mh-recherche input:focus { outline: 0; border-color: var(--wl-bleu); box-shadow: 0 0 0 3px rgb(27 68 188 / .18); }
+    .mh-haut { padding-top: 2rem; }
+    .mh-rayons { list-style: none; display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; }
+    .mh-rayons button { display: inline-flex; align-items: center; gap: .45rem; padding: .45rem .9rem; font: inherit; font-size: .875rem; font-weight: 600; color: var(--wl-nuit); background: var(--wl-surface); border: 1px solid var(--wl-bordure); border-radius: 999px; cursor: pointer; transition: background .2s, color .2s; }
+    .mh-rayons button:hover { background: rgb(27 68 188 / .08); }
+    .mh-rayons button[aria-pressed='true'] { color: #fff; background: var(--wl-nuit); border-color: var(--wl-nuit); }
+    .mh-rayons button:focus-visible { outline: 3px solid var(--wl-bleu); outline-offset: 2px; }
     .mh-rayons .n { font-size: .75rem; font-weight: 500; opacity: .8; }
-    .mh-avant-titre { margin: 2.25rem 0 .9rem; font-size: 1.0625rem; font-weight: 700; color: #fff; }
+    .mh-avant-titre { margin: 2.25rem 0 .9rem; font-size: 1.0625rem; font-weight: 700; color: var(--wl-nuit); }
     .mh-avant { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    main { padding: 2rem 0 3rem; }
+    #mh-resultats { padding: 2rem 0 3rem; }
     .mh-entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
     .mh-entete h2 { margin: 0; font-size: 1.25rem; font-weight: 700; color: var(--wl-nuit); overflow-wrap: anywhere; }
     .mh-onglets { display: flex; gap: .25rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--wl-bordure); }
@@ -53,8 +64,8 @@ import { PanierMarche } from './panier-marche';
     .vide p { margin: 0; font-weight: 600; color: var(--wl-nuit); overflow-wrap: anywhere; }
     .mh-avant-tete { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; margin: 2.25rem 0 .9rem; }
     .mh-avant-tete .mh-avant-titre { margin: 0; }
-    .mh-tout { font-weight: 600; color: #fff; text-underline-offset: 3px; }
-    .mh-tout:focus-visible { outline: 3px solid var(--wl-or); outline-offset: 2px; border-radius: .25rem; }
+    .mh-tout { font-weight: 600; color: var(--wl-bleu); text-decoration: underline; text-underline-offset: 3px; }
+    .mh-tout:focus-visible { outline: 3px solid var(--wl-bleu); outline-offset: 2px; border-radius: .25rem; }
     .mh-entete .mf-tri { display: flex; align-items: center; gap: .5rem; }
     .mf-tri .wl-saisie { width: auto; padding-block: .55rem; }
     .mf { margin-bottom: 1.25rem; background: var(--wl-surface); border: 1px solid var(--wl-bordure); border-radius: 1.25rem; }
@@ -72,27 +83,33 @@ import { PanierMarche } from './panier-marche';
       .mh-avant { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(13.5rem, 15rem); overflow-x: auto; padding-bottom: .5rem; }
     }
     @media (max-width: 40rem) {
-      .mh-in { padding: 2.25rem 0 2rem; }
-      .mh-recherche { flex-direction: column; align-items: stretch; }
+      .mh-heros::before { width: 100%; -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / .2), rgb(0 0 0 / .6)); mask-image: linear-gradient(90deg, rgb(0 0 0 / .2), rgb(0 0 0 / .6)); }
       .mh-onglets button { flex: 1; padding: .75rem .5rem; }
     }
     @media (prefers-reduced-motion: reduce) { .mh-rayons button { transition: none; } }
   `,
   template: `
-    <header class="haut">
-      <div><a routerLink="/" aria-label="Walima, accueil"><img src="walima_logo_horizontal.svg" alt="Walima" /></a></div>
-    </header>
-    <section class="mh-heros" lang="fr">
+    <section class="mh-heros hero" lang="fr">
       <div class="mh-in">
-        <h1>Le marché Walima</h1>
-        <p class="mh-sous">Cherchez un produit chez tous les commerces vérifiés par Walima. Un seul panier, un seul paiement, même si vous achetez dans plusieurs boutiques.</p>
-        <form class="mh-recherche" role="search" (submit)="chercher($event)">
-          <label class="wl-champ">
-            <span class="wl-label">Que cherchez-vous ?</span>
-            <input class="wl-saisie" name="q" type="search" minlength="2" maxlength="60" placeholder="Robe, riz, téléphone…" [value]="store.criteres().q ?? ''" />
-          </label>
-          <button type="submit" class="wl-btn wl-btn-or" [disabled]="store.chargement()">Chercher</button>
-        </form>
+        <div class="mh-texte v-entree">
+          <span class="mh-puce"><i></i>Commerces vérifiés par Walima</span>
+          <h1>Le marché<br /><em>Walima,</em><br />un seul panier</h1>
+          <p class="mh-sous">Cherchez un produit chez tous les commerces vérifiés. Un seul paiement, même si vous achetez dans plusieurs boutiques.</p>
+        </div>
+      </div>
+    </section>
+    <div class="mh-corps mh-haut" lang="fr">
+        <!-- Bloc de recherche au modèle exact de la FAQ (vitrine-faq.ts, .aide) ; Entrée envoie (pas de bouton). -->
+        <section class="mh-aide" aria-labelledby="mh-aide-titre">
+          <div class="mh-logo"><img src="walima_logo_horizontal.svg" alt="Walima" /></div>
+          <h2 id="mh-aide-titre">Que cherchez-vous ?</h2>
+          <form class="mh-recherche" role="search" (submit)="chercher($event)">
+            <label>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              <input name="q" type="search" enterkeyhint="search" minlength="2" maxlength="60" placeholder="Rechercher un produit" aria-label="Rechercher un produit" [value]="store.criteres().q ?? ''" />
+            </label>
+          </form>
+        </section>
         @if (store.accueil(); as a) {
           @if (a.rayons.length) {
             <ul class="mh-rayons" aria-label="Rayons">
@@ -117,9 +134,8 @@ import { PanierMarche } from './panier-marche';
             </ul>
           }
         }
-      </div>
-    </section>
-    <main lang="fr" id="mh-resultats">
+    </div>
+    <div class="mh-corps" lang="fr" id="mh-resultats">
       @if (store.erreur(); as e) {
         <p class="wl-erreur" role="alert">{{ e }}</p>
       }
@@ -233,7 +249,7 @@ import { PanierMarche } from './panier-marche';
         }
       </div>
       <app-panier-marche />
-    </main>
+    </div>
   `,
 })
 export class MarchePage {
@@ -296,7 +312,9 @@ export class MarchePage {
   }
 
   private aller(c: CriteresMarche): void {
-    void this.router.navigate([], { relativeTo: this.route, queryParams: adresseDe(c) });
+    // scroll 'manual' : le routeur (scrollPositionRestoration 'top') remontait en haut et annulait
+    // le défilement vers les résultats ; un filtre changé ne doit pas non plus ramener au héros.
+    void this.router.navigate([], { relativeTo: this.route, queryParams: adresseDe(c), scroll: 'manual' });
   }
 
   protected effacer(): void {
