@@ -16,9 +16,9 @@ describe('MesuresOrganisationStore', () => {
     const p = store.chargerOrganisations();
     http
       .expectOne(`${API}/organisations`)
-      .flush({ statusCode: 200, message: 'ok', data: [{ id: 'o1', name: 'Asso', balance: 5 }] });
+      .flush({ statusCode: 200, message: 'ok', data: [{ id: 'o1', name: 'Asso', niveau: 'de_fait', balance: 5 }] });
     await p;
-    expect(store.organisations()).toEqual([{ id: 'o1', name: 'Asso' }]);
+    expect(store.organisations()).toEqual([{ id: 'o1', name: 'Asso', niveau: 'de_fait' }]);
   });
 
   it('lit les mesures de l\'organisation choisie, pour le mois demandé', async () => {

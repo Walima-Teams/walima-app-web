@@ -12,7 +12,7 @@ export class MesuresOrganisationApi {
   mesOrganisations(): Observable<OrganisationResume[]> {
     return this.http
       .get<Enveloppe<OrganisationResume[]>>(`${API}/organisations`)
-      .pipe(map((r) => r.data.map((o) => ({ id: o.id, name: o.name }))));
+      .pipe(map((r) => r.data.map((o) => ({ id: o.id, name: o.name, niveau: o.niveau }))));
   }
 
   lire(orgId: string, mois: string): Observable<MesuresOrganisationReponse> {

@@ -1,29 +1,33 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { MesuresOrganisationStore } from '../application/mesures-organisation.store';
+import { AssociationStore } from '../../association/application/association.store';
+import { DossierAssociationCarte } from '../../association/presentation/dossier-association';
 import { toasterRetours } from '../../../shared/retours';
 
 /** Couche présentation : choix de l'organisation et du mois, affichage, aucune règle de calcul. */
 @Component({
   selector: 'app-mesures-organisation-page',
-  imports: [DatePipe, DecimalPipe, InputTextModule, SelectModule, TableModule],
+  imports: [DatePipe, DecimalPipe, DossierAssociationCarte, FormsModule, InputTextModule, SelectModule, TableModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wl-page">
       <header>
-        <h1 class="wl-page-titre">Mesures de mon organisation</h1>
-        <p class="wl-page-sous">La caisse, les cotisations et l'état des membres, mois par mois.</p>
+        <h1 class="wl-page-titre">Mon organisation</h1>
+        <p class="wl-page-sous">Le dossier, la caisse, les cotisations et l'état des membres.</p>
       </header>
 
       <section class="wl-carte">
         <div class="wl-deux">
-          <div class="wl-champ">
+          <div class="wl-champ" style="grid-template-columns: minmax(0, 1fr)">
             <span class="wl-label" id="lib-org">Organisation</span>
-            <p-select [options]="store.organisations()" optionLabel="name" optionValue="id" placeholder="Choisir…"
+            <p-select [options]="store.organisations()" [ngModel]="orgId()" optionLabel="name" optionValue="id" placeholder="Choisir…"
                       ariaLabelledBy="lib-org" (onChange)="choisirOrganisation($event.value)" />
+            @if (verifiee()) { <span class="wl-badge" style="justify-self: start">✓ Association vérifiée</span> }
           </div>
           <label class="wl-champ">
             <span class="wl-label">Mois</span>
@@ -31,6 +35,8 @@ import { toasterRetours } from '../../../shared/retours';
           </label>
         </div>
       </section>
+
+      @if (orgId(); as id) { <app-dossier-association [orgId]="id" /> }
 
       @if (store.mesures(); as m) {
         <section class="wl-carte">
@@ -67,24 +73,39 @@ import { toasterRetours } from '../../../shared/retours';
   protected readonly store = inject(MesuresOrganisationStore);
   protected readonly moisCourant = new Date().toISOString().slice(0, 7);
   protected mois = this.moisCourant;
-  private orgId = '';
+  protected readonly orgId = signal('');
+  private readonly dossier = inject(AssociationStore).dossier;
+
+  /** Le dossier relu (bureau) fait foi ; un simple membre voit le niveau de la liste. */
+  protected readonly verifiee = computed(() => {
+    const id = this.orgId();
+    const niveau = this.dossier()?.niveau ?? this.store.organisations().find((o) => o.id === id)?.niveau;
+    return !!id && !!niveau && niveau !== 'aucun';
+  });
 
   constructor() {
     toasterRetours(this.store.erreur);
   }
 
   ngOnInit(): void {
-    void this.store.chargerOrganisations();
+    void this.ouvrir();
+  }
+
+  /** Une seule organisation : elle s'ouvre d'elle-même. */
+  private async ouvrir(): Promise<void> {
+    await this.store.chargerOrganisations();
+    const [seule, autre] = this.store.organisations();
+    if (seule && !autre) this.choisirOrganisation(seule.id);
   }
 
   protected choisirOrganisation(id: string): void {
-    this.orgId = id;
+    this.orgId.set(id);
     if (id) void this.store.charger(id, this.mois);
   }
 
   protected choisirMois(mois: string): void {
     if (!/^\d{4}-\d{2}$/.test(mois)) return;
     this.mois = mois;
-    if (this.orgId) void this.store.charger(this.orgId, mois);
+    if (this.orgId()) void this.store.charger(this.orgId(), mois);
   }
 }

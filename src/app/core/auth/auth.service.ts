@@ -49,6 +49,8 @@ export class AuthService {
 
   readonly user = this._user.asReadonly();
   readonly estAdmin = computed(() => this._user()?.role === 'super_admin');
+  /** Agent de vérification, ou super admin. */
+  readonly estAgent = computed(() => this.estAdmin() || this._user()?.role === 'kyc_agent');
 
   get accessToken(): string | null {
     return sessionStorage.getItem(CLE_ACCES);

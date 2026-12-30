@@ -172,8 +172,8 @@ export function filtrerGroupes(recherche: string): Groupe[] {
           }
         </nav>
         <div class="esp-pied-menu">
-          @if (auth.estAdmin()) {
-            <a routerLink="/admin"><app-esp-icone nom="admin" />{{ panneauVisible() ? 'Admin' : 'Administration' }}</a>
+          @if (auth.estAgent()) {
+            <a [routerLink]="auth.estAdmin() ? '/admin' : '/associations'"><app-esp-icone nom="admin" />{{ panneauVisible() ? 'Admin' : 'Administration' }}</a>
           }
           <a routerLink="/"><app-esp-icone nom="site" />{{ panneauVisible() ? 'Site' : 'Site Walima' }}</a>
           <button type="button" (click)="quitter()"><app-esp-icone nom="sortie" />{{ panneauVisible() ? 'Sortir' : 'Se déconnecter' }}</button>
@@ -232,8 +232,8 @@ export function filtrerGroupes(recherche: string): Groupe[] {
             } @else {
               <a [routerLink]="lienCommerce().chemin" routerLinkActive="actif" ariaCurrentWhenActive="page"><app-esp-icone [nom]="lienCommerce().icone" />{{ lienCommerce().libelle }}</a>
             }
-            @if (auth.estAdmin()) {
-              <a routerLink="/admin"><app-esp-icone nom="admin" />Administration</a>
+            @if (auth.estAgent()) {
+              <a [routerLink]="auth.estAdmin() ? '/admin' : '/associations'"><app-esp-icone nom="admin" />Administration</a>
             }
             <a routerLink="/" (click)="tiroir.set(false)"><app-esp-icone nom="site" />Site Walima</a>
             <p-button label="Se déconnecter" severity="secondary" [outlined]="true" styleClass="w-full" (onClick)="quitter()" />

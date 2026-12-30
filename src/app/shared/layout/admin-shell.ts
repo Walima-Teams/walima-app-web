@@ -15,7 +15,7 @@ import {
 
 interface Lien { lien: string; libelle: string; exact?: boolean }
 interface Entree { libelle: string; icone: string; lien?: string; exact?: boolean; enfants?: Lien[] }
-interface Section { titre: string; entrees: Entree[] }
+interface Section { titre: string; entrees: Entree[]; agent?: boolean }
 
 const SECTIONS: Section[] = [
   {
@@ -27,6 +27,13 @@ const SECTIONS: Section[] = [
         icone: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
         enfants: [{ lien: '/mesures-succes', libelle: 'Mesures de succès' }],
       },
+    ],
+  },
+  {
+    titre: 'Vérification',
+    agent: true, // seule section ouverte aux agents ; le reste est au super admin
+    entrees: [
+      { libelle: 'Associations', lien: '/associations', icone: 'M12 3 4 6v6c0 4.5 3.4 7.7 8 9 4.6-1.3 8-4.5 8-9V6ZM9 12l2 2 4-4' },
     ],
   },
   {
@@ -183,7 +190,7 @@ const simple = (t: string) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').
           <img [src]="p().theme === 'sombre' ? 'walima_logo_horizontal_sombre.svg' : 'walima_logo_horizontal.svg'" alt="Walima" />
         </a>
         <nav aria-label="Menu principal">
-          @for (s of sections; track s.titre) {
+          @for (s of sections(); track s.titre) {
             <div class="section">
               <div class="titre-section">{{ s.titre }}</div>
               <ul class="entrees">
@@ -275,7 +282,7 @@ const simple = (t: string) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').
             <span class="initiales" aria-hidden="true">{{ initiales() }}</span>
             <span class="nom">
               {{ auth.user()?.firstName }} {{ auth.user()?.lastName }}
-              <span class="role">Super administrateur</span>
+              <span class="role">{{ auth.estAdmin() ? 'Super administrateur' : 'Agent de vérification' }}</span>
             </span>
           </div>
           <button type="button" class="btn" (click)="quitter()">Se déconnecter</button>
@@ -376,7 +383,7 @@ export class AdminShell {
   protected readonly prefs = inject(PreferencesService);
   private readonly router = inject(Router);
 
-  protected readonly sections = SECTIONS;
+  protected readonly sections = computed(() => SECTIONS.filter((s) => s.agent || this.auth.estAdmin()));
   protected readonly dispositions = DISPOSITIONS;
   protected readonly accents = ACCENTS;
   protected readonly themes: { valeur: Theme; libelle: string }[] = [
@@ -413,7 +420,7 @@ export class AdminShell {
 
   protected readonly resultats = computed(() => {
     const q = simple(this.requete().trim());
-    const liens: Lien[] = SECTIONS.flatMap((s) =>
+    const liens: Lien[] = this.sections().flatMap((s) =>
       s.entrees.flatMap((e) => (e.enfants ?? (e.lien ? [{ lien: e.lien, libelle: e.libelle }] : []))),
     );
     return liens.filter((l) => simple(l.libelle).includes(q));

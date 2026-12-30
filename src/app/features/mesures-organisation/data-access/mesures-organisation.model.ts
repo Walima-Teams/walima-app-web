@@ -1,6 +1,8 @@
 export interface OrganisationResume {
   id: string;
   name: string;
+  /** Ce que prouve son dossier ; autre que `aucun` : association vérifiée. */
+  niveau?: string;
 }
 
 /** Réponse de `GET /organisations/:orgId/mesures-succes`. */

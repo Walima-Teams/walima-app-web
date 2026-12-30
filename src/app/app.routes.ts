@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { adminGuard, utilisateurGuard } from './core/auth/auth.guard';
+import { adminGuard, agentGuard, utilisateurGuard } from './core/auth/auth.guard';
 import { Connexion } from './core/auth/connexion';
 import { dossierGuard, marchandGuard } from './features/commerce/application/marchand.guard';
 
@@ -232,6 +232,14 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/mesures-succes/presentation/mesures-succes-page').then(
         (m) => m.MesuresSuccesPage,
+      ),
+  },
+  {
+    path: 'associations',
+    canActivate: [agentGuard],
+    loadComponent: () =>
+      import('./features/association/presentation/associations-admin-page').then(
+        (m) => m.AssociationsAdminPage,
       ),
   },
   { path: '**', redirectTo: '' },
